@@ -2412,6 +2412,8 @@ Hatur nuhun Pak RT Suryana.`;
 
 
 async function perbaruiPengumumanPublik() {
+    console.log('CEK PEMBARUAN PENGUMUMAN');
+    
     const { data, error } = await supabaseClient
         .from('rt01_public_view')
         .select('pengumuman')
