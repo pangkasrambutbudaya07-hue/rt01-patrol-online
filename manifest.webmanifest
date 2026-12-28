@@ -9,9 +9,10 @@
   "theme_color": "#059669",
   "icons": [
     {
-      "src": "/rt01-patrol-online/icon-rt01.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/rt01-patrol-online/icon-rt01.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
