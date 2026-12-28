@@ -2410,6 +2410,7 @@ Hatur nuhun Pak RT Suryana.`;
     }
     let intervalPengumumanPublik = null;
 
+
 async function perbaruiPengumumanPublik() {
     const { data, error } = await supabaseClient
         .from('rt01_public_view')
@@ -2417,13 +2418,19 @@ async function perbaruiPengumumanPublik() {
         .eq('id', 1)
         .maybeSingle();
 
-    if (error || !data) return;
+    if (error) {
+        console.error('Gagal memperbarui pengumuman:', error);
+        return;
+    }
+
+    if (!data) return;
 
     appState.pengumuman = Array.isArray(data.pengumuman)
         ? data.pengumuman : [];
 
     renderPengumuman();
 }
+
     const fungsiWargaLama = window.connectPublicGuest;
 
     window.connectPublicGuest = async function () {
