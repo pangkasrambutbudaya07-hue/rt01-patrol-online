@@ -870,6 +870,7 @@
             setCloudMessage('Terhubung.');
             try {
                 await loadStateFromCloud();
+                await muatLaporanPublik();
                 if (cloudChannel) await supabaseClient.removeChannel(cloudChannel);
                 cloudChannel = supabaseClient.channel('rt01-state-live')
                     .on('postgres_changes', { event: '*', schema: 'public', table: CLOUD_TABLE, filter: 'id=eq.1' }, payload => {
@@ -2428,6 +2429,39 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./service-worker.js');
   });
 }
+        async function muatLaporanPublik() {
+    const container = document.getElementById('container-daftar-laporan');
+    if (!container) return;
+
+    const { data, error } = await supabaseClient
+        .from('rt01_public_reports')
+        .select('*');
+
+    if (error) {
+        console.error('Gagal mengambil laporan warga:', error);
+        return;
+    }
+
+    if (!data || data.length === 0) return;
+
+    const daftar = [...data].reverse();
+
+    const html = daftar.map(lap => `
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2">
+            <span class="text-xs font-bold text-emerald-700">
+                LAPORAN WARGA
+            </span>
+            <p class="text-sm font-bold">
+                ${String(lap.nama_pelapor || '').replace(/</g, '&lt;')}
+            </p>
+            <p class="text-sm text-slate-700">
+                ${String(lap.isi || '').replace(/</g, '&lt;')}
+            </p>
+        </div>
+    `).join('');
+
+    container.insertAdjacentHTML('afterbegin', html);
+        }
     </script>
 </body>
 </html>
