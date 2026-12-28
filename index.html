@@ -2059,5 +2059,124 @@ Hatur nuhun Pak RT Suryana.`;
             initCloud();
         };
     </script>
+    <script>
+(function () {
+    let modeWarga = false;
+    let saldoUmumWarga = 0;
+
+    const simpanAsli = window.saveStateToCloud;
+
+    window.connectPublicGuest = async function () {
+        try {
+            const { data, error } = await supabaseClient
+                .from('rt01_public_view')
+                .select('saldo_kas,pengumuman')
+                .eq('id', 1)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            modeWarga = true;
+            saldoUmumWarga = Number(data?.saldo_kas || 0);
+
+            appState = {
+                waKetuaRT: '',
+                pinKetuaRT: '',
+                warga: [],
+                kas: [],
+                laporan: [],
+                pengumuman: Array.isArray(data?.pengumuman)
+                    ? data.pengumuman : []
+            };
+
+            isRTUnlocked = false;
+
+            document.getElementById('cloud-login').style.display = 'none';
+            document.getElementById('app-shell').style.display = 'flex';
+
+            ['warga', 'kas', 'laporan', 'pengaturan'].forEach(n => {
+                const el = document.getElementById('nav-btn-' + n);
+                if (el) el.style.display = 'none';
+            });
+
+            const nav = document.querySelector('nav.fixed.bottom-0');
+            if (nav) nav.style.gridTemplateColumns = '1fr';
+
+            document.querySelectorAll(
+                '#stat-total-warga, #stat-total-kk'
+            ).forEach(el => {
+                if (el.closest('button')) {
+                    el.closest('button').style.display = 'none';
+                }
+            });
+
+            const akses = [...document.querySelectorAll('#panel-beranda h3')]
+                .find(el => el.textContent.includes('Akses Cepat'));
+
+            if (akses && akses.parentElement) {
+                akses.parentElement.style.display = 'none';
+            }
+
+            const keluar = document.querySelector(
+                'button[onclick="logoutCloud()"]'
+            );
+            if (keluar) keluar.style.display = 'none';
+
+            const badge = document.getElementById('header-role-badge');
+            if (badge) {
+                badge.innerHTML = '<span>Mode Warga</span>';
+                badge.onclick = null;
+            }
+
+            switchTab('beranda');
+            renderAll();
+        } catch (e) {
+            alert('Gagal membuka halaman warga: ' + e.message);
+        }
+    };
+
+    const renderAsli = window.renderAll;
+    window.renderAll = function () {
+        renderAsli();
+        if (modeWarga) {
+            const saldo = document.getElementById('stat-saldo-kas');
+            if (saldo) {
+                saldo.innerText = formatRupiah(saldoUmumWarga);
+            }
+        }
+    };
+
+    if (simpanAsli) {
+        window.saveStateToCloud = async function () {
+            await simpanAsli();
+            if (cloudSession) {
+                const ringkasan = hitungRingkasanKas();
+                const { error } = await supabaseClient
+                    .from('rt01_public_view')
+                    .upsert({
+                        id: 1,
+                        saldo_kas: ringkasan.saldo,
+                        pengumuman: appState.pengumuman || []
+                    }, { onConflict: 'id' });
+
+                if (error) console.error(error);
+            }
+        };
+    }
+
+    const login = document.getElementById('cloud-login');
+    if (login) {
+        const tombol = document.createElement('button');
+        tombol.type = 'button';
+        tombol.textContent = 'Masuk sebagai Warga (Tanpa PIN)';
+        tombol.className =
+            'w-full rounded-2xl border border-emerald-600 text-emerald-700 font-bold py-3 mt-3';
+        tombol.onclick = window.connectPublicGuest;
+
+        const form = document.getElementById('cloud-login-form');
+        if (form) form.insertAdjacentElement('afterend', tombol);
+    }
+})();
+</script>
 </body>
 </html>
