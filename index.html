@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RT 01 Patrol - Pak Suryana</title>
+    <!-- Tailwind CSS CDN -->
+    <link rel="stylesheet" href="tailwind.css">
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="lucide.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .tab-panel {
+            animation: fadeSlideUp 0.2s ease-out;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #cloud-login { display:none; }
+        .cloud-input { width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:14px; background:#f8fafc; font-size:14px; outline:none; }
+        .cloud-input:focus { border-color:#059669; box-shadow:0 0 0 3px rgba(16,185,129,.12); }
+        @media print {
+            body {
+                background: #ffffff !important;
+            }
+            #app-shell {
+                display: none !important;
+            }
+            #print-area {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <div id="cloud-login" class="min-h-screen bg-slate-100 px-5 py-10 flex items-center justify-center">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-6 space-y-5">
+            <div class="text-center space-y-2">
+                <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black text-xl">RT 01</div>
+                <h1 class="text-xl font-extrabold text-slate-800">RT 01 Patrol</h1>
+                <p class="text-sm text-slate-500">Masuk untuk mengakses data RT yang tersinkron antar-HP.</p>
+            </div>
+            <form id="cloud-login-form" class="space-y-3">
+                <label class="block text-xs font-bold text-slate-600">Email akun RT</label>
+                <input id="cloud-email" class="cloud-input" type="email" autocomplete="username" required placeholder="nama@email.com">
+                <label class="block text-xs font-bold text-slate-600">Password akun RT</label>
+                <input id="cloud-password" class="cloud-input" type="password" autocomplete="current-password" required placeholder="Password akun RT">
+                <button id="cloud-login-button" type="submit" class="w-full rounded-2xl bg-emerald-600 text-white font-bold py-3 active:scale-95">Masuk ke RT 01 Patrol</button>
+            </form>
+            <p id="cloud-login-message" class="text-xs text-center text-slate-500" role="status">Akun dibuat oleh administrator melalui Supabase. Pendaftaran umum tidak dibuka.</p>
+            <p class="text-[11px] leading-relaxed text-slate-400 text-center">Gunakan akun yang sama pada HP pengurus yang diberi izin. Jangan bagikan password kepada warga umum.</p>
+        </div>
+    </div>
+
+    <!-- ==================== AREA CETAK PDF RESMI (TERSEMBUNYI SAAT NORMAL) ==================== -->
+    <div id="print-area" class="hidden bg-white text-black p-6 max-w-[800px] mx-auto"></div>
+
+    <!-- ==================== CONTAINER UTAMA ANDROID MOBILE-FIRST ==================== -->
+    <div id="app-shell" class="max-w-[480px] mx-auto min-h-screen bg-slate-50 shadow-2xl relative flex flex-col border-x border-slate-200/80">
+
+        <!-- App Bar / Header Tetap -->
+        <header class="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 text-white px-4 pt-4 pb-4 rounded-b-3xl shadow-lg sticky top-0 z-30">
+            <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/25 flex flex-col items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                        <span class="text-[9px] font-extrabold tracking-widest uppercase text-emerald-200 leading-none">RT</span>
+                        <span class="text-base font-extrabold leading-tight">01</span>
+                    </div>
+                    <div class="space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <h1 class="text-base font-extrabold tracking-tight leading-tight">RT 01 Patrol</h1>
+                            <button onclick="aksiKlikBadgeStatus()" id="header-role-badge" class="inline-flex items-center gap-1 bg-amber-400/20 text-amber-100 border border-amber-300/30 px-2 py-0.5 rounded-full text-[10px] font-bold active:scale-95 transition">
+                                <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                                <span>Terkunci (Mode Warga)</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-emerald-100 leading-snug">
+                            Kp. Patrol RT 01 RW 01, Ds. Sukasono, Kec. Sukawening, Kab. Garut
+                        </p>
+                    </div>
+                </div>
+                <button onclick="bagikanLinkAplikasi()" title="Bagikan Link Aplikasi" class="p-2 bg-white/15 hover:bg-white/25 active:scale-95 rounded-2xl transition shrink-0 flex flex-col items-center gap-0.5">
+                    <i data-lucide="share-2" class="w-4 h-4 text-white"></i>
+                    <span class="text-[9px] font-bold uppercase">Share</span>
+                </button>
+                <button onclick="logoutCloud()" title="Keluar dari akun" class="p-2 bg-white/15 hover:bg-white/25 active:scale-95 rounded-2xl transition shrink-0 flex flex-col items-center gap-0.5">
+                    <i data-lucide="log-out" class="w-4 h-4 text-white"></i>
+                    <span class="text-[9px] font-bold uppercase">Keluar</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Notifikasi Toast (Pengganti alert()) -->
+        <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden w-11/12 max-w-[420px] transition-all duration-300">
+            <div class="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold border border-slate-700">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+                <span id="toast-text" class="leading-relaxed">Berhasil!</span>
+            </div>
+        </div>
+
+        <!-- Area Konten Utama -->
+        <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto no-scrollbar space-y-5">
+
+            <!-- ==================== 1. TAB BERANDA ==================== -->
+            <section id="panel-beranda" class="tab-panel space-y-4">
+
+                <!-- Kartu Profil Ketua RT: Bapak Suryana -->
+                <div class="bg-white rounded-3xl p-4 border border-emerald-100 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
+                                RT
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Ketua RT 01 / RW 01</span>
+                                <h2 class="text-base font-extrabold text-slate-800 mt-0.5">Bapak Suryana</h2>
+                                <p class="text-xs text-slate-500 font-medium" id="beranda-wa-rt">WA: 081221000101</p>
+                            </div>
+                        </div>
+                        <a id="beranda-btn-wa-rt" href="https://wa.me/6281221000101" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition shrink-0">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span>Chat Pak RT</span>
+                        </a>
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-start gap-2">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            <strong class="text-slate-800">Sekretariat:</strong> Kp. Patrol RT 01 RW 01, Desa Sukasono, Kecamatan Sukawening, Kabupaten Garut.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Statistik (Saldo Kas, Total Warga, Berkas KK, Laporan) -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="switchTab('kas')" class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-3.5 rounded-2xl shadow-sm text-left active:scale-95 transition col-span-2 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Saldo Kas RT 01 Patrol</span>
+                            <p class="text-xl font-extrabold mt-0.5" id="stat-saldo-kas">Rp 0</p>
+                            <p class="text-[10px] text-emerald-100 mt-0.5">Ketuk untuk lihat rincian kas masuk & keluar →</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                            <i data-lucide="wallet" class="w-6 h-6 text-white"></i>
+                        </div>
+                    </button>
+
+                    <button onclick="switchTab('warga')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm text-left hover:border-emerald-300 active:scale-95 transition relative">
+                        <span id="stat-lock-warga" class="absolute top-2.5 right-2.5 text-amber-500">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <div class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-500">Total Warga</span>
+                        </div>
+                        <p class="text-xl font-extrabold text-slate-800" id="stat-total-warga">0</p>
+                    </button>
+
+                    <button onclick="switchTab('warga')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm text-left hover:border-teal-300 active:scale-95 transition relative">
+                        <span id="stat-lock-kk" class="absolute top-2.5 right-2.5 text-amber-500">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <div class="w-7 h-7 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-500">Berkas KK</span>
+                        </div>
+                        <p class="text-xl font-extrabold text-slate-800" id="stat-total-kk">0</p>
+                    </button>
+                </div>
+
+                <!-- Tombol Akses Cepat -->
+                <div class="space-y-2">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Akses Cepat</h3>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="switchTab('warga')" class="bg-white hover:bg-emerald-50/60 border border-slate-200 p-3 rounded-2xl flex items-center gap-2.5 text-left shadow-xs active:scale-95 transition">
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0" id="quick-icon-warga">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-800">Data Warga</p>
+                                <p class="text-[10px] text-slate-500" id="quick-sub-warga">Khusus PIN RT</p>
+                            </div>
+                        </button>
+
+                        <button onclick="bukaFormTransaksiKas()" class="bg-white hover:bg-emerald-50/60 border border-slate-200 p-3 rounded-2xl flex items-center gap-2.5 text-left shadow-xs active:scale-95 transition">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-800">Catat Kas RT</p>
+                                <p class="text-[10px] text-slate-500">Masuk / Keluar</p>
+                            </div>
+                        </button>
+
+                        <button onclick="switchTab('laporan')" class="bg-white hover:bg-emerald-50/60 border border-slate-200 p-3 rounded-2xl flex items-center gap-2.5 text-left shadow-xs active:scale-95 transition">
+                            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-800">Buat Laporan</p>
+                                <p class="text-[10px] text-slate-500" id="stat-total-laporan-badge">0 Laporan</p>
+                            </div>
+                        </button>
+
+                        <button onclick="bagikanLinkAplikasi()" class="bg-white hover:bg-emerald-50/60 border border-slate-200 p-3 rounded-2xl flex items-center gap-2.5 text-left shadow-xs active:scale-95 transition">
+                            <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-800">Bagikan Link</p>
+                                <p class="text-[10px] text-slate-500">Ke Grup WA</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Papan Pengumuman Pengurus RT -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Pengumuman Pengurus RT</h3>
+                        <button id="btn-tambah-pengumuman" onclick="bukaModal('modal-pengumuman')" class="hidden text-[11px] font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-xl flex items-center gap-1 active:scale-95 transition">
+                            <i data-lucide="plus" class="w-3 h-3"></i>
+                            <span>Tambah</span>
+                        </button>
+                    </div>
+                    <div id="container-pengumuman" class="space-y-2.5">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ==================== 2. TAB DATA WARGA (TERKUNCI PIN KHUSUS RT) ==================== -->
+            <section id="panel-warga" class="tab-panel hidden space-y-4">
+
+                <!-- 2A. Layar Kunci PIN Khusus Ketua RT -->
+                <div id="warga-lock-screen" class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm text-center space-y-4">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="lock" class="w-7 h-7"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Privasi Data Warga</span>
+                        <h2 class="text-base font-extrabold text-slate-800 pt-1">Khusus Ketua RT (Bpk. Suryana)</h2>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Masukkan PIN Ketua RT untuk membuka data warga, No. KK, No. WA, dan arsip berkas Kartu Keluarga.
+                        </p>
+                    </div>
+
+                    <form onsubmit="verifikasiPinRT(event)" class="space-y-3 max-w-[280px] mx-auto">
+                        <input type="password" id="input-pin-rt" maxlength="6" inputmode="numeric" pattern="[0-9]*" required placeholder="••••••" class="w-full text-center tracking-[0.5em] text-xl font-extrabold py-3 px-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-emerald-600 focus:bg-white transition">
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-2xl text-xs shadow-md flex items-center justify-center gap-2 active:scale-95 transition">
+                            <i data-lucide="unlock" class="w-4 h-4"></i>
+                            <span>Buka Data Warga</span>
+                        </button>
+                    </form>
+
+                    <!-- Keypad Angka Layar Sentuh -->
+                    <div class="max-w-[250px] mx-auto grid grid-cols-3 gap-2">
+                        <button type="button" onclick="tekanAngkaPin('1')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">1</button>
+                        <button type="button" onclick="tekanAngkaPin('2')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">2</button>
+                        <button type="button" onclick="tekanAngkaPin('3')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">3</button>
+                        <button type="button" onclick="tekanAngkaPin('4')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">4</button>
+                        <button type="button" onclick="tekanAngkaPin('5')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">5</button>
+                        <button type="button" onclick="tekanAngkaPin('6')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">6</button>
+                        <button type="button" onclick="tekanAngkaPin('7')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">7</button>
+                        <button type="button" onclick="tekanAngkaPin('8')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">8</button>
+                        <button type="button" onclick="tekanAngkaPin('9')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">9</button>
+                        <button type="button" onclick="hapusInputPin()" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 font-bold text-xs text-rose-600">Hapus</button>
+                        <button type="button" onclick="tekanAngkaPin('0')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-extrabold text-sm text-slate-700">0</button>
+                        <button type="button" onclick="verifikasiPinRT()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 font-bold text-xs text-white">OK</button>
+                    </div>
+
+                    <p class="text-[11px] text-slate-400">PIN Standar: <strong class="font-mono text-slate-600">123456</strong> (Dapat diubah di Pengaturan)</p>
+                </div>
+
+                <!-- 2B. Konten Data Warga Terbuka -->
+                <div id="warga-unlocked-content" class="hidden space-y-3.5">
+                    <div class="bg-emerald-900 text-white px-4 py-3 rounded-2xl flex items-center justify-between gap-2 shadow-sm">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                            <div>
+                                <p class="text-xs font-extrabold">Mode Ketua RT Terbuka</p>
+                                <p class="text-[10px] text-emerald-200">Bapak Suryana • Data Warga & KK Aktif</p>
+                            </div>
+                        </div>
+                        <button onclick="kunciAksesRT()" class="bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition shrink-0">
+                            <i data-lucide="lock" class="w-3 h-3"></i>
+                            <span>Kunci Kembali</span>
+                        </button>
+                    </div>
+
+                    <!-- Pencarian & Tambah Warga -->
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="input-cari-warga" oninput="renderDaftarWarga()" placeholder="Cari nama, No. KK, atau blok/alamat..." class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-2xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <button onclick="bukaFormTambahWarga()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Tambah Warga</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Status -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
+                        <button onclick="setFilterWarga('semua')" id="chip-warga-semua" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white shrink-0">Semua</button>
+                        <button onclick="setFilterWarga('berkas')" id="chip-warga-berkas" class="px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 shrink-0">Ada File KK</button>
+                        <button onclick="setFilterWarga('belum')" id="chip-warga-belum" class="px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 shrink-0">Belum Upload KK</button>
+                        <button onclick="setFilterWarga('dihuni')" id="chip-warga-dihuni" class="px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 shrink-0">Dihuni</button>
+                        <button onclick="setFilterWarga('kosong')" id="chip-warga-kosong" class="px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 shrink-0">Kosong</button>
+                    </div>
+
+                    <!-- Daftar Kartu Warga -->
+                    <div id="container-daftar-warga" class="space-y-3">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ==================== 3. TAB KAS RT (LAPORAN KEUANGAN) ==================== -->
+            <section id="panel-kas" class="tab-panel hidden space-y-4">
+
+                <!-- Kartu Ringkasan Keuangan -->
+                <div class="bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 text-white rounded-3xl p-5 shadow-md space-y-4">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Transparansi Keuangan RT 01</span>
+                            <p class="text-2xl font-extrabold mt-1" id="kas-saldo-utama">Rp 0</p>
+                            <p class="text-[11px] text-slate-300 mt-0.5">Saldo Kas Akhir • Kp. Patrol RT 01 RW 01</p>
+                        </div>
+                        <button onclick="bukaFormTransaksiKas()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1 shadow-sm active:scale-95 transition shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Catat Kas</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3 border border-white/10">
+                            <div class="flex items-center gap-1.5 text-emerald-300 text-[11px] font-bold">
+                                <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>
+                                <span>Total Kas Masuk</span>
+                            </div>
+                            <p class="text-sm font-extrabold mt-1" id="kas-total-masuk">Rp 0</p>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3 border border-white/10">
+                            <div class="flex items-center gap-1.5 text-rose-300 text-[11px] font-bold">
+                                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                                <span>Total Kas Keluar</span>
+                            </div>
+                            <p class="text-sm font-extrabold mt-1" id="kas-total-keluar">Rp 0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Ekspor & Kirim Laporan Keuangan -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="cetakLaporanKeuanganPDF()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 py-2.5 px-2 rounded-2xl text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 shadow-xs active:scale-95 transition">
+                        <i data-lucide="printer" class="w-4 h-4 text-rose-600"></i>
+                        <span>Cetak / PDF</span>
+                    </button>
+                    <button onclick="exportKeuanganCSV()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 py-2.5 px-2 rounded-2xl text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 shadow-xs active:scale-95 transition">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Excel (CSV)</span>
+                    </button>
+                    <button onclick="kirimLaporanKasKeWA()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 py-2.5 px-2 rounded-2xl text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 shadow-xs active:scale-95 transition">
+                        <i data-lucide="message-circle" class="w-4 h-4 text-teal-600"></i>
+                        <span>Kirim ke WA</span>
+                    </button>
+                </div>
+
+                <!-- Filter Riwayat Transaksi -->
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Riwayat Transaksi Kas</h3>
+                    <div class="flex gap-1 text-[11px] font-bold">
+                        <button onclick="setFilterKas('semua')" id="chip-kas-semua" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white">Semua</button>
+                        <button onclick="setFilterKas('masuk')" id="chip-kas-masuk" class="px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200">Masuk</button>
+                        <button onclick="setFilterKas('keluar')" id="chip-kas-keluar" class="px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200">Keluar</button>
+                    </div>
+                </div>
+
+                <!-- Daftar Riwayat Kas -->
+                <div id="container-daftar-kas" class="space-y-2.5">
+                    <!-- Diisi via JS -->
+                </div>
+
+            </section>
+
+            <!-- ==================== 4. TAB LAPORAN WARGA & SURAT PENGANTAR ==================== -->
+            <section id="panel-laporan" class="tab-panel hidden space-y-4">
+
+                <!-- Formulir Laporan Warga -->
+                <div class="bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm space-y-3.5">
+                    <div class="border-b border-slate-100 pb-2.5">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Layanan Warga Kp. Patrol</span>
+                        <h2 class="text-base font-extrabold text-slate-800 mt-1">Laporan & Surat Pengantar RT</h2>
+                        <p class="text-[11px] text-slate-500">Ditujukan ke Ketua RT: <strong class="text-slate-700">Bapak Suryana</strong></p>
+                    </div>
+
+                    <form id="form-laporan-warga" onsubmit="simpanDanKirimLaporan(event)" class="space-y-3">
+                        <!-- Dropdown Autofill (Muncul jika mode Ketua RT terbuka) -->
+                        <div id="box-pilih-warga-rt" class="hidden">
+                            <label class="block text-xs font-bold text-emerald-800 mb-1">Pilih Warga Terdaftar (Mode Ketua RT)</label>
+                            <select id="laporan-pilih-warga" onchange="autofillWargaKeLaporan(this.value)" class="w-full px-3.5 py-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="">-- Ketik Manual / Pilih Nama Warga --</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                            <input type="text" id="laporan-nama" required placeholder="Contoh: Bpk. Asep Saepuloh" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">No. KK (16 Digit) <span class="text-rose-500">*</span></label>
+                                <input type="text" id="laporan-nokk" required maxlength="16" pattern="[0-9]{16}" inputmode="numeric" placeholder="320519xxxxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">No. WA <span class="text-rose-500">*</span></label>
+                                <input type="tel" id="laporan-nowa" required placeholder="0812xxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Laporan / Keperluan</label>
+                            <select id="laporan-kategori" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Surat Pengantar KTP/KK">Surat Pengantar KTP/KK</option>
+                                <option value="Surat Domisili">Surat Domisili</option>
+                                <option value="Laporan Keamanan/Ronda">Laporan Keamanan/Ronda</option>
+                                <option value="Keluhan Lingkungan">Keluhan Lingkungan</option>
+                                <option value="Bantuan Sosial">Bantuan Sosial</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Isi Laporan / Keterangan <span class="text-rose-500">*</span></label>
+                            <textarea id="laporan-isi" rows="3" required placeholder="Tuliskan keperluan surat pengantar atau rincian laporan warga..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 px-4 rounded-2xl text-xs shadow-md flex items-center justify-center gap-2 active:scale-95 transition">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Simpan & Kirim ke WA Pak Suryana</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Riwayat Laporan Warga -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Riwayat Laporan Warga</h3>
+                        <span class="text-[11px] font-semibold text-slate-400" id="label-jumlah-arsip">0 Laporan</span>
+                    </div>
+                    <div id="container-daftar-laporan" class="space-y-3">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ==================== 5. TAB PENGATURAN ==================== -->
+            <section id="panel-pengaturan" class="tab-panel hidden space-y-4">
+
+                <!-- Ubah Nomor WhatsApp Ketua RT -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800">Nomor WhatsApp Ketua RT</h2>
+                            <p class="text-[11px] text-slate-500">Bapak Suryana • Kp. Patrol RT 01 RW 01</p>
+                        </div>
+                    </div>
+                    <form onsubmit="simpanPengaturanWA(event)" class="space-y-2.5">
+                        <input type="tel" id="setting-wa-rt" required placeholder="081221000101" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition">
+                            Simpan Nomor WhatsApp RT
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Ubah PIN Keamanan Ketua RT -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800">Ubah PIN Keamanan Ketua RT</h2>
+                            <p class="text-[11px] text-slate-500">Melindungi Data Warga, No. KK, File KK & Catat Kas</p>
+                        </div>
+                    </div>
+                    <form onsubmit="ubahPinKetuaRT(event)" class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="password" id="setting-pin-lama" maxlength="6" inputmode="numeric" required placeholder="PIN Lama" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="password" id="setting-pin-baru" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required placeholder="PIN Baru (6 digit)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition">
+                            Perbarui PIN Ketua RT
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Bagikan Teks & Link Undangan Aplikasi -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-2.5">
+                    <h3 class="text-sm font-extrabold text-slate-800">Bagikan Aplikasi ke Grup WA Warga</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Salin pesan undangan resmi beserta link aplikasi untuk warga Kp. Patrol RT 01 RW 01.</p>
+                    <button onclick="bagikanLinkAplikasi()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 active:scale-95 transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Salin Teks & Link Undangan Warga</span>
+                    </button>
+                </div>
+
+
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar 5 Tab Khas Android -->
+        <nav class="fixed bottom-0 w-full max-w-[480px] bg-white border-t border-slate-200 px-1.5 py-2 grid grid-cols-5 gap-1 items-center z-30 rounded-t-2xl shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+            <button onclick="switchTab('beranda')" id="nav-btn-beranda" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold transition">
+                <i data-lucide="home" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Beranda</span>
+            </button>
+            <button onclick="switchTab('warga')" id="nav-btn-warga" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-semibold transition">
+                <span id="nav-warga-lock-dot" class="absolute top-1 right-3.5 w-2 h-2 rounded-full bg-amber-500"></span>
+                <i data-lucide="users" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Warga</span>
+            </button>
+            <button onclick="switchTab('kas')" id="nav-btn-kas" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-semibold transition">
+                <i data-lucide="wallet" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Kas RT</span>
+            </button>
+            <button onclick="switchTab('laporan')" id="nav-btn-laporan" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-semibold transition">
+                <i data-lucide="file-text" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Laporan</span>
+            </button>
+            <button onclick="switchTab('pengaturan')" id="nav-btn-pengaturan" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-semibold transition">
+                <i data-lucide="settings" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Pengaturan</span>
+            </button>
+        </nav>
+
+        <!-- ==================== MODAL TAMBAH / EDIT WARGA & UPLOAD KK ==================== -->
+        <div id="modal-form-warga" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center">
+            <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Kp. Patrol RT 01 RW 01</span>
+                        <h3 class="text-base font-extrabold text-slate-800" id="modal-warga-title">Tambah Data Warga</h3>
+                    </div>
+                    <button onclick="tutupModal('modal-form-warga')" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="simpanDataWarga(event)" class="space-y-3">
+                    <input type="hidden" id="warga-edit-id" value="">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kepala Keluarga <span class="text-rose-500">*</span></label>
+                        <input type="text" id="warga-nama" required placeholder="Contoh: Bpk. Dede Hidayat" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">No. KK (16 Digit) <span class="text-rose-500">*</span></label>
+                            <input type="text" id="warga-nokk" required maxlength="16" pattern="[0-9]{16}" inputmode="numeric" placeholder="320519xxxxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">No. WA <span class="text-rose-500">*</span></label>
+                            <input type="tel" id="warga-nowa" required placeholder="0813xxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Blok / Keterangan Rumah</label>
+                            <input type="text" id="warga-blok" placeholder="Contoh: Blok A No. 04" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Status Rumah</label>
+                            <select id="warga-status-rumah" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Dihuni">Dihuni</option>
+                                <option value="Kosong">Kosong</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Upload File Kartu Keluarga (Foto JPG/PNG atau PDF)</label>
+                        <label class="flex flex-col items-center justify-center w-full p-3.5 border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 rounded-2xl cursor-pointer transition text-center">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-emerald-600 mb-1"></i>
+                            <span class="text-xs font-bold text-emerald-800" id="label-upload-kk-form">Ketuk untuk Pilih Foto KK atau PDF</span>
+                            <span class="text-[10px] text-slate-500 mt-0.5">Gambar otomatis dikompresi (PDF maks 1.5 MB)</span>
+                            <input type="file" id="warga-file-kk" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="updateLabelFileKK(this)" class="hidden">
+                        </label>
+                    </div>
+
+                    <button type="submit" id="btn-submit-warga" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-2xl text-xs shadow-md active:scale-95 transition">
+                        Simpan Data Warga
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL PREVIEW & DOWNLOAD FILE KK ==================== -->
+        <div id="modal-preview-kk" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center">
+            <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto no-scrollbar">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Arsip Kartu Keluarga</span>
+                        <h3 class="text-base font-extrabold text-slate-800 mt-1" id="preview-kk-nama">Nama Warga</h3>
+                        <p class="text-xs font-mono text-slate-500" id="preview-kk-nomor">No. KK: -</p>
+                    </div>
+                    <button onclick="tutupModal('modal-preview-kk')" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 shrink-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="preview-kk-container" class="bg-slate-100 border border-slate-200 rounded-2xl p-3 min-h-[200px] flex flex-col items-center justify-center text-center overflow-hidden"></div>
+
+                <div class="space-y-2">
+                    <a id="preview-kk-download" href="#" download="Kartu_Keluarga.jpg" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Unduh File KK</span>
+                    </a>
+                    <label class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 cursor-pointer transition">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span id="preview-kk-ganti-label">Upload / Ganti File KK</span>
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="gantiFileKKLangsung(this)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL CATAT TRANSAKSI KAS RT ==================== -->
+        <div id="modal-transaksi-kas" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center">
+            <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Keuangan RT 01 Patrol</span>
+                        <h3 class="text-base font-extrabold text-slate-800">Catat Kas Masuk / Keluar</h3>
+                    </div>
+                    <button onclick="tutupModal('modal-transaksi-kas')" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="simpanTransaksiKas(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="kas-jenis" value="masuk" checked class="peer hidden">
+                            <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center text-xs font-extrabold text-slate-600 peer-checked:text-emerald-700 transition">
+                                + Kas Masuk
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="kas-jenis" value="keluar" class="peer hidden">
+                            <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 peer-checked:border-rose-600 peer-checked:bg-rose-50 text-center text-xs font-extrabold text-slate-600 peer-checked:text-rose-700 transition">
+                                - Kas Keluar
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+                            <select id="kas-kategori" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Iuran Warga">Iuran Warga</option>
+                                <option value="Sumbangan">Sumbangan</option>
+                                <option value="Kas Desa">Kas Desa</option>
+                                <option value="Perbaikan Lingkungan">Perbaikan Lingkungan</option>
+                                <option value="Ronda/Keamanan">Ronda/Keamanan</option>
+                                <option value="Kerja Bakti">Kerja Bakti</option>
+                                <option value="Administrasi">Administrasi</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal <span class="text-rose-500">*</span></label>
+                            <input type="date" id="kas-tanggal" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nominal (Rp) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="kas-nominal" required min="500" step="500" placeholder="Contoh: 150000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Transaksi <span class="text-rose-500">*</span></label>
+                        <input type="text" id="kas-keterangan" required placeholder="Contoh: Iuran Kas Bulanan Warga Kp. Patrol" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-2xl text-xs shadow-md active:scale-95 transition">
+                        Simpan Transaksi Kas
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL TAMBAH PENGUMUMAN RT ==================== -->
+        <div id="modal-pengumuman" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center">
+            <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <h3 class="text-base font-extrabold text-slate-800">Buat Pengumuman RT</h3>
+                    <button onclick="tutupModal('modal-pengumuman')" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <form onsubmit="simpanPengumuman(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Judul Pengumuman <span class="text-rose-500">*</span></label>
+                        <input type="text" id="pengumuman-judul" required placeholder="Contoh: Jadwal Kerja Bakti Minggu Ini" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Isi Pengumuman <span class="text-rose-500">*</span></label>
+                        <textarea id="pengumuman-isi" rows="3" required placeholder="Tuliskan informasi untuk seluruh warga Kp. Patrol RT 01..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-2xl text-xs shadow-md active:scale-95 transition">
+                        Terbitkan Pengumuman
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== KONFIGURASI & DATA AWAL ====================
+        const STORAGE_KEY = 'rt01_patrol_suryana_full_v3';
+        const SUPABASE_URL = 'https://jfiouyyyadpkvvdvnbgc.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_tIBdXI2mM8XOQfprBmTi2w_vI8taKEp';
+        const CLOUD_TABLE = 'rt01_app_state';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        let cloudSession = null;
+        let cloudChannel = null;
+        let cloudSaving = Promise.resolve();
+        let hasLocalSavedState = false;
+        let applyingCloudState = false;
+        const ALAMAT_RESMI = 'Kp. Patrol RT 01 RW 01, Desa Sukasono, Kecamatan Sukawening, Kabupaten Garut';
+
+        const defaultState = {
+            waKetuaRT: '',
+            pinKetuaRT: '123456',
+            warga: [],
+            kas: [],
+            laporan: [],
+            pengumuman: []
+        };
+
+        let appState = loadState();
+        let isRTUnlocked = false;
+        let filterWargaAktif = 'semua';
+        let filterKasAktif = 'semua';
+        let previewWargaId = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                hasLocalSavedState = true;
+                const parsed = JSON.parse(raw);
+                return {
+                    waKetuaRT: parsed.waKetuaRT || defaultState.waKetuaRT,
+                    pinKetuaRT: parsed.pinKetuaRT || defaultState.pinKetuaRT,
+                    warga: Array.isArray(parsed.warga) ? parsed.warga : defaultState.warga,
+                    kas: Array.isArray(parsed.kas) ? parsed.kas : defaultState.kas,
+                    laporan: Array.isArray(parsed.laporan) ? parsed.laporan : defaultState.laporan,
+                    pengumuman: Array.isArray(parsed.pengumuman) ? parsed.pengumuman : defaultState.pengumuman
+                };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                hasLocalSavedState = true;
+                renderAll();
+                if (cloudSession && !applyingCloudState) saveStateToCloud();
+                return true;
+            } catch (err) {
+                showToast('Penyimpanan browser penuh! Gunakan ukuran foto KK yang lebih kecil.');
+                return false;
+            }
+        }
+
+        function emptyCloudState() {
+            return { waKetuaRT: defaultState.waKetuaRT, pinKetuaRT: defaultState.pinKetuaRT,
+                warga: [], kas: [], laporan: [], pengumuman: [] };
+        }
+
+        function normalizeCloudState(value) {
+            const v = value && typeof value === 'object' ? value : {};
+            return {
+                waKetuaRT: v.waKetuaRT || defaultState.waKetuaRT,
+                pinKetuaRT: v.pinKetuaRT || defaultState.pinKetuaRT,
+                warga: Array.isArray(v.warga) ? v.warga : [],
+                kas: Array.isArray(v.kas) ? v.kas : [],
+                laporan: Array.isArray(v.laporan) ? v.laporan : [],
+                pengumuman: Array.isArray(v.pengumuman) ? v.pengumuman : []
+            };
+        }
+
+        function setCloudMessage(message, isError = false) {
+            const el = document.getElementById('cloud-login-message');
+            if (el) { el.textContent = message; el.className = 'text-xs text-center ' + (isError ? 'text-red-600' : 'text-slate-500'); }
+        }
+
+        async function saveStateToCloud() {
+            if (!cloudSession) return;
+            const snapshot = JSON.parse(JSON.stringify(appState));
+            cloudSaving = cloudSaving.then(async () => {
+                const { error } = await supabaseClient.from(CLOUD_TABLE)
+                    .upsert({ id: 1, state: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+                if (error) { console.error('Cloud save error:', error); showToast('Gagal sinkron ke server: ' + error.message); }
+            });
+            return cloudSaving;
+        }
+
+        async function loadStateFromCloud() {
+            const { data, error } = await supabaseClient.from(CLOUD_TABLE).select('state').eq('id', 1).maybeSingle();
+            if (error) throw error;
+            if (data && data.state) {
+                applyingCloudState = true;
+                appState = normalizeCloudState(data.state);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                hasLocalSavedState = true;
+                applyingCloudState = false;
+            } else {
+                appState = hasLocalSavedState ? normalizeCloudState(appState) : emptyCloudState();
+                await saveStateToCloud();
+            }
+            renderAll();
+        }
+
+        async function connectCloudSession(session) {
+            cloudSession = session;
+            document.getElementById('cloud-login').style.display = 'none';
+            document.getElementById('app-shell').style.display = 'flex';
+            setCloudMessage('Terhubung.');
+            try {
+                await loadStateFromCloud();
+                if (cloudChannel) await supabaseClient.removeChannel(cloudChannel);
+                cloudChannel = supabaseClient.channel('rt01-state-live')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: CLOUD_TABLE, filter: 'id=eq.1' }, payload => {
+                        if (payload.new && payload.new.state) {
+                            applyingCloudState = true;
+                            appState = normalizeCloudState(payload.new.state);
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                            hasLocalSavedState = true;
+                            applyingCloudState = false;
+                            renderAll();
+                            showToast('Data RT diperbarui dari HP lain.');
+                        }
+                    }).subscribe();
+            } catch (err) {
+                console.error(err);
+                document.getElementById('app-shell').style.display = 'none';
+                document.getElementById('cloud-login').style.display = 'flex';
+                setCloudMessage('Database belum siap atau akses ditolak. Periksa SQL dan kebijakan keamanan Supabase. ' + err.message, true);
+                await supabaseClient.auth.signOut();
+            }
+        }
+
+        async function handleCloudLogin(event) {
+            event.preventDefault();
+            const button = document.getElementById('cloud-login-button');
+            button.disabled = true; button.textContent = 'Menghubungkan...';
+            const email = document.getElementById('cloud-email').value.trim();
+            const password = document.getElementById('cloud-password').value;
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) setCloudMessage('Login gagal: ' + error.message, true);
+            else if (data.session) await connectCloudSession(data.session);
+            button.disabled = false; button.textContent = 'Masuk ke RT 01 Patrol';
+        }
+
+        async function logoutCloud() {
+            if (!confirm('Keluar dari akun RT 01 Patrol?')) return;
+            if (cloudChannel) { await supabaseClient.removeChannel(cloudChannel); cloudChannel = null; }
+            await supabaseClient.auth.signOut();
+            cloudSession = null;
+            document.getElementById('app-shell').style.display = 'none';
+            document.getElementById('cloud-login').style.display = 'flex';
+            document.getElementById('cloud-password').value = '';
+            setCloudMessage('Anda sudah keluar. Masuk kembali untuk mengakses data RT.');
+        }
+
+        async function initCloud() {
+            document.getElementById('app-shell').style.display = 'none';
+            document.getElementById('cloud-login').style.display = 'flex';
+            document.getElementById('cloud-login-form').addEventListener('submit', handleCloudLogin);
+            const { data, error } = await supabaseClient.auth.getSession();
+            if (error) setCloudMessage('Gagal memeriksa sesi: ' + error.message, true);
+            if (data.session) await connectCloudSession(data.session);
+        }
+
+        // ==================== FORMATTER ====================
+        function formatRupiah(angka) {
+            return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+        }
+
+        function formatWAInternational(nomor) {
+            const clean = (nomor || '').replace(/[^0-9]/g, '');
+            if (!clean) return '6281221000101';
+            if (clean.startsWith('0')) return '62' + clean.slice(1);
+            if (clean.startsWith('8')) return '62' + clean;
+            return clean;
+        }
+
+        function formatTanggalHariIni() {
+            const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const d = new Date();
+            return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function formatTanggalIndo(isoDate) {
+            if (!isoDate) return formatTanggalHariIni();
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${Number(parts[2])} ${bulan[Number(parts[1]) - 1] || parts[1]} ${parts[0]}`;
+        }
+
+        function showToast(pesan) {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-text');
+            text.innerText = pesan;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3400);
+        }
+
+        function salinTeks(teks, pesanSukses) {
+            const temp = document.createElement('textarea');
+            temp.value = teks;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(pesanSukses || 'Berhasil disalin!');
+        }
+
+        function bagikanLinkAplikasi() {
+            const urlSekarang = window.location.href;
+            const pesan = `Assalamualaikum Warga ${ALAMAT_RESMI}.\n\nSilakan gunakan Aplikasi *RT 01 Patrol - Pak Suryana* untuk melihat info kas RT, pengumuman, atau mengajukan laporan & surat pengantar:\n${urlSekarang}`;
+            salinTeks(pesan, 'Teks & link undangan berhasil disalin! Siap dikirim ke grup WA warga.');
+        }
+
+        // ==================== KEAMANAN PIN KETUA RT ====================
+        function aksiKlikBadgeStatus() {
+            if (isRTUnlocked) {
+                kunciAksesRT();
+            } else {
+                switchTab('warga');
+            }
+        }
+
+        function tekanAngkaPin(digit) {
+            const input = document.getElementById('input-pin-rt');
+            if (input.value.length < 6) {
+                input.value += digit;
+            }
+            if (input.value.length === 6) {
+                verifikasiPinRT();
+            }
+        }
+
+        function hapusInputPin() {
+            const input = document.getElementById('input-pin-rt');
+            input.value = input.value.slice(0, -1);
+        }
+
+        function verifikasiPinRT(e) {
+            if (e) e.preventDefault();
+            const input = document.getElementById('input-pin-rt');
+            const pinDimasukkan = (input.value || '').trim();
+
+            if (pinDimasukkan === appState.pinKetuaRT) {
+                isRTUnlocked = true;
+                input.value = '';
+                renderAll();
+                showToast('Akses Ketua RT Bapak Suryana aktif!');
+            } else {
+                input.value = '';
+                showToast('PIN Ketua RT salah! Silakan coba lagi.');
+            }
+        }
+
+        function kunciAksesRT() {
+            isRTUnlocked = false;
+            tutupModal('modal-form-warga');
+            tutupModal('modal-preview-kk');
+            tutupModal('modal-transaksi-kas');
+            tutupModal('modal-pengumuman');
+            renderAll();
+            showToast('Mode Ketua RT telah dikunci kembali.');
+        }
+
+        function ubahPinKetuaRT(e) {
+            e.preventDefault();
+            const pinLama = document.getElementById('setting-pin-lama').value.trim();
+            const pinBaru = document.getElementById('setting-pin-baru').value.trim();
+
+            if (pinLama !== appState.pinKetuaRT) {
+                showToast('PIN Lama tidak sesuai!');
+                return;
+            }
+            if (!/^\d{6}$/.test(pinBaru)) {
+                showToast('PIN Baru harus 6 digit angka!');
+                return;
+            }
+
+            appState.pinKetuaRT = pinBaru;
+            if (saveState()) {
+                document.getElementById('setting-pin-lama').value = '';
+                document.getElementById('setting-pin-baru').value = '';
+                showToast('PIN Keamanan Ketua RT berhasil diperbarui!');
+            }
+        }
+
+        // ==================== NAVIGASI TAB & MODAL ====================
+        function switchTab(tab) {
+            ['beranda', 'warga', 'kas', 'laporan', 'pengaturan'].forEach(name => {
+                const panel = document.getElementById(`panel-${name}`);
+                const btn = document.getElementById(`nav-btn-${name}`);
+                if (name === tab) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold transition';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-semibold transition';
+                }
+            });
+
+            if (tab === 'warga' && !isRTUnlocked) {
+                setTimeout(() => {
+                    const pinInput = document.getElementById('input-pin-rt');
+                    if (pinInput) pinInput.focus();
+                }, 150);
+            }
+        }
+
+        function bukaModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function tutupModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== PENGUMUMAN RT ====================
+        function simpanPengumuman(e) {
+            e.preventDefault();
+            if (!isRTUnlocked) return;
+            const judul = document.getElementById('pengumuman-judul').value.trim();
+            const isi = document.getElementById('pengumuman-isi').value.trim();
+            if (!judul || !isi) return;
+
+            appState.pengumuman.unshift({
+                id: Date.now(),
+                judul,
+                isi,
+                tanggal: formatTanggalHariIni()
+            });
+
+            if (saveState()) {
+                document.getElementById('pengumuman-judul').value = '';
+                document.getElementById('pengumuman-isi').value = '';
+                tutupModal('modal-pengumuman');
+                showToast('Pengumuman baru berhasil diterbitkan!');
+            }
+        }
+
+        function hapusPengumuman(id) {
+            if (!isRTUnlocked) return;
+            appState.pengumuman = appState.pengumuman.filter(p => p.id !== id);
+            saveState();
+            showToast('Pengumuman dihapus.');
+        }
+
+        // ==================== DATA WARGA & UPLOAD FILE KK ====================
+        function updateLabelFileKK(input) {
+            const label = document.getElementById('label-upload-kk-form');
+            if (input.files && input.files[0]) {
+                label.innerText = input.files[0].name;
+            } else {
+                label.innerText = 'Ketuk untuk Pilih Foto KK atau PDF';
+            }
+        }
+
+        function prosesFileKK(file) {
+            return new Promise((resolve, reject) => {
+                if (!file) {
+                    resolve(null);
+                    return;
+                }
+
+                if (file.type === 'application/pdf') {
+                    if (file.size > 1.5 * 1024 * 1024) {
+                        reject('Ukuran file PDF maksimal 1.5 MB agar muat di penyimpanan HP.');
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = e => resolve({
+                        dataUrl: e.target.result,
+                        name: file.name,
+                        type: 'application/pdf'
+                    });
+                    reader.onerror = () => reject('Gagal membaca file PDF.');
+                    reader.readAsDataURL(file);
+                    return;
+                }
+
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const MAX_DIM = 1024;
+                            let w = img.width;
+                            let h = img.height;
+
+                            if (w > MAX_DIM || h > MAX_DIM) {
+                                if (w > h) {
+                                    h = Math.round((h * MAX_DIM) / w);
+                                    w = MAX_DIM;
+                                } else {
+                                    w = Math.round((w * MAX_DIM) / h);
+                                    h = MAX_DIM;
+                                }
+                            }
+
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+
+                            const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                            resolve({
+                                dataUrl: compressed,
+                                name: file.name.replace(/\.[^/.]+$/, '') + '.jpg',
+                                type: 'image/jpeg'
+                            });
+                        };
+                        img.onerror = () => reject('Gagal memproses gambar KK.');
+                        img.src = e.target.result;
+                    };
+                    reader.onerror = () => reject('Gagal membaca gambar.');
+                    reader.readAsDataURL(file);
+                    return;
+                }
+
+                reject('Format file tidak didukung. Gunakan foto JPG/PNG atau PDF.');
+            });
+        }
+
+        function bukaFormTambahWarga() {
+            if (!isRTUnlocked) {
+                switchTab('warga');
+                showToast('Masukkan PIN Ketua RT terlebih dahulu.');
+                return;
+            }
+            document.getElementById('modal-warga-title').innerText = 'Tambah Data Warga';
+            document.getElementById('warga-edit-id').value = '';
+            document.getElementById('warga-nama').value = '';
+            document.getElementById('warga-nokk').value = '';
+            document.getElementById('warga-nowa').value = '';
+            document.getElementById('warga-blok').value = '';
+            document.getElementById('warga-status-rumah').value = 'Dihuni';
+            document.getElementById('warga-file-kk').value = '';
+            document.getElementById('label-upload-kk-form').innerText = 'Ketuk untuk Pilih Foto KK atau PDF';
+            bukaModal('modal-form-warga');
+        }
+
+        function bukaFormEditWarga(id) {
+            if (!isRTUnlocked) return;
+            const w = appState.warga.find(item => item.id === id);
+            if (!w) return;
+            document.getElementById('modal-warga-title').innerText = 'Edit Data Warga';
+            document.getElementById('warga-edit-id').value = w.id;
+            document.getElementById('warga-nama').value = w.nama;
+            document.getElementById('warga-nokk').value = w.noKK;
+            document.getElementById('warga-nowa').value = w.noWA;
+            document.getElementById('warga-blok').value = w.blok || '';
+            document.getElementById('warga-status-rumah').value = w.statusRumah || 'Dihuni';
+            document.getElementById('warga-file-kk').value = '';
+            document.getElementById('label-upload-kk-form').innerText = w.fileKK
+                ? `Tersimpan: ${w.fileKKName} (Ketuk untuk ganti)`
+                : 'Ketuk untuk Pilih Foto KK atau PDF';
+            bukaModal('modal-form-warga');
+        }
+
+        async function simpanDataWarga(e) {
+            e.preventDefault();
+            if (!isRTUnlocked) return;
+
+            const editId = document.getElementById('warga-edit-id').value;
+            const nama = document.getElementById('warga-nama').value.trim();
+            const noKK = document.getElementById('warga-nokk').value.trim();
+            const noWA = document.getElementById('warga-nowa').value.trim();
+            const blok = document.getElementById('warga-blok').value.trim() || 'Kp. Patrol RT 01';
+            const statusRumah = document.getElementById('warga-status-rumah').value;
+            const fileInput = document.getElementById('warga-file-kk');
+
+            if (!/^\d{16}$/.test(noKK)) {
+                showToast('Nomor KK harus tepat 16 digit angka!');
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-warga');
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+
+            try {
+                const fileBaru = await prosesFileKK(fileInput.files[0]);
+
+                if (editId) {
+                    const idx = appState.warga.findIndex(item => item.id === Number(editId));
+                    if (idx !== -1) {
+                        const lama = appState.warga[idx];
+                        appState.warga[idx] = {
+                            ...lama,
+                            nama,
+                            noKK,
+                            noWA,
+                            blok,
+                            statusRumah,
+                            fileKK: fileBaru ? fileBaru.dataUrl : lama.fileKK,
+                            fileKKName: fileBaru ? fileBaru.name : lama.fileKKName,
+                            fileKKType: fileBaru ? fileBaru.type : lama.fileKKType
+                        };
+                    }
+                } else {
+                    appState.warga.unshift({
+                        id: Date.now(),
+                        nama,
+                        noKK,
+                        noWA,
+                        blok,
+                        statusRumah,
+                        fileKK: fileBaru ? fileBaru.dataUrl : null,
+                        fileKKName: fileBaru ? fileBaru.name : '',
+                        fileKKType: fileBaru ? fileBaru.type : ''
+                    });
+                }
+
+                if (saveState()) {
+                    tutupModal('modal-form-warga');
+                    showToast(editId ? 'Data warga diperbarui!' : 'Data warga berhasil ditambahkan!');
+                }
+            } catch (errMsg) {
+                showToast(typeof errMsg === 'string' ? errMsg : 'Gagal memproses file KK.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Simpan Data Warga';
+            }
+        }
+
+        function toggleStatusRumah(id) {
+            if (!isRTUnlocked) return;
+            const w = appState.warga.find(item => item.id === id);
+            if (!w) return;
+            w.statusRumah = w.statusRumah === 'Kosong' ? 'Dihuni' : 'Kosong';
+            saveState();
+            showToast(`Status rumah ${w.nama}: ${w.statusRumah}`);
+        }
+
+        function hapusWarga(id) {
+            if (!isRTUnlocked) return;
+            const w = appState.warga.find(item => item.id === id);
+            if (!w) return;
+            appState.warga = appState.warga.filter(item => item.id !== id);
+            saveState();
+            showToast(`Data ${w.nama} dihapus.`);
+        }
+
+        function setFilterWarga(filter) {
+            filterWargaAktif = filter;
+            ['semua', 'berkas', 'belum', 'dihuni', 'kosong'].forEach(key => {
+                const chip = document.getElementById(`chip-warga-${key}`);
+                if (!chip) return;
+                chip.className = key === filter
+                    ? 'px-3 py-1.5 rounded-full bg-emerald-600 text-white shrink-0'
+                    : 'px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 shrink-0';
+            });
+            renderDaftarWarga();
+        }
+
+        function bukaPreviewKK(id) {
+            if (!isRTUnlocked) return;
+            const w = appState.warga.find(item => item.id === id);
+            if (!w) return;
+            previewWargaId = id;
+
+            document.getElementById('preview-kk-nama').innerText = w.nama;
+            document.getElementById('preview-kk-nomor').innerText = `No. KK: ${w.noKK}`;
+
+            const container = document.getElementById('preview-kk-container');
+            const dlBtn = document.getElementById('preview-kk-download');
+            const gantiLabel = document.getElementById('preview-kk-ganti-label');
+
+            if (w.fileKK) {
+                dlBtn.classList.remove('hidden');
+                dlBtn.href = w.fileKK;
+                dlBtn.download = w.fileKKName || `KK_${w.nama.replace(/\s+/g, '_')}.jpg`;
+                gantiLabel.innerText = 'Ganti File Kartu Keluarga';
+
+                if (w.fileKKType === 'application/pdf') {
+                    container.innerHTML = `
+                        <div class="w-full space-y-2 py-1">
+                            <p class="text-xs font-bold text-slate-700">${w.fileKKName}</p>
+                            <iframe src="${w.fileKK}" class="w-full h-64 rounded-xl border border-slate-200 bg-white"></iframe>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <img src="${w.fileKK}" alt="KK ${w.nama}" class="w-full max-h-72 object-contain rounded-xl">
+                    `;
+                }
+            } else {
+                dlBtn.classList.add('hidden');
+                gantiLabel.innerText = 'Upload File Kartu Keluarga';
+                container.innerHTML = `
+                    <div class="py-7 px-4 space-y-1.5">
+                        <div class="w-11 h-11 mx-auto rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center">
+                            <i data-lucide="file-x" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-700">Belum Ada Berkas KK</p>
+                        <p class="text-[11px] text-slate-500">Ketuk tombol di bawah untuk mengunggah foto atau PDF KK.</p>
+                    </div>
+                `;
+            }
+
+            bukaModal('modal-preview-kk');
+            lucide.createIcons();
+        }
+
+        async function gantiFileKKLangsung(input) {
+            if (!isRTUnlocked || !input.files || !input.files[0] || !previewWargaId) return;
+            const idx = appState.warga.findIndex(item => item.id === previewWargaId);
+            if (idx === -1) return;
+
+            try {
+                const fileBaru = await prosesFileKK(input.files[0]);
+                const backup = { ...appState.warga[idx] };
+                appState.warga[idx].fileKK = fileBaru.dataUrl;
+                appState.warga[idx].fileKKName = fileBaru.name;
+                appState.warga[idx].fileKKType = fileBaru.type;
+
+                if (saveState()) {
+                    showToast('Berkas Kartu Keluarga berhasil disimpan!');
+                    bukaPreviewKK(previewWargaId);
+                } else {
+                    appState.warga[idx] = backup;
+                }
+            } catch (errMsg) {
+                showToast(typeof errMsg === 'string' ? errMsg : 'Gagal mengunggah file KK.');
+            } finally {
+                input.value = '';
+            }
+        }
+
+        function buatLaporanAtasNamaWarga(wargaId) {
+            if (!isRTUnlocked) return;
+            const w = appState.warga.find(item => item.id === wargaId);
+            if (!w) return;
+
+            switchTab('laporan');
+            document.getElementById('laporan-pilih-warga').value = String(w.id);
+            document.getElementById('laporan-nama').value = w.nama;
+            document.getElementById('laporan-nokk').value = w.noKK;
+            document.getElementById('laporan-nowa').value = w.noWA;
+
+            const el = document.getElementById('laporan-isi');
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => el.focus(), 200);
+            }
+            showToast(`Data ${w.nama} otomatis terisi di form laporan!`);
+        }
+
+        // ==================== KAS RT (KEUANGAN) ====================
+        function hitungRingkasanKas() {
+            let masuk = 0;
+            let keluar = 0;
+            appState.kas.forEach(t => {
+                const nom = Number(t.nominal || 0);
+                if (t.jenis === 'masuk') masuk += nom;
+                else keluar += nom;
+            });
+            return { masuk, keluar, saldo: masuk - keluar };
+        }
+
+        function bukaFormTransaksiKas() {
+            if (!isRTUnlocked) {
+                switchTab('warga');
+                showToast('Masukkan PIN Ketua RT terlebih dahulu untuk mencatat Kas RT.');
+                return;
+            }
+            document.getElementById('kas-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('kas-nominal').value = '';
+            document.getElementById('kas-keterangan').value = '';
+            bukaModal('modal-transaksi-kas');
+        }
+
+        function simpanTransaksiKas(e) {
+            e.preventDefault();
+            if (!isRTUnlocked) return;
+
+            const jenisRadio = document.querySelector('input[name="kas-jenis"]:checked');
+            const jenis = jenisRadio ? jenisRadio.value : 'masuk';
+            const kategori = document.getElementById('kas-kategori').value;
+            const tanggal = document.getElementById('kas-tanggal').value;
+            const nominal = Number(document.getElementById('kas-nominal').value);
+            const keterangan = document.getElementById('kas-keterangan').value.trim();
+
+            if (!nominal || nominal <= 0 || !keterangan) {
+                showToast('Lengkapi nominal dan keterangan transaksi!');
+                return;
+            }
+
+            appState.kas.unshift({
+                id: Date.now(),
+                jenis,
+                kategori,
+                nominal,
+                tanggal,
+                keterangan
+            });
+
+            if (saveState()) {
+                tutupModal('modal-transaksi-kas');
+                showToast(`Transaksi ${jenis === 'masuk' ? 'Kas Masuk' : 'Kas Keluar'} berhasil dicatat!`);
+            }
+        }
+
+        function hapusTransaksiKas(id) {
+            if (!isRTUnlocked) {
+                switchTab('warga');
+                showToast('Masukkan PIN Ketua RT untuk menghapus transaksi kas.');
+                return;
+            }
+            appState.kas = appState.kas.filter(t => t.id !== id);
+            saveState();
+            showToast('Transaksi kas dihapus.');
+        }
+
+        function setFilterKas(filter) {
+            filterKasAktif = filter;
+            ['semua', 'masuk', 'keluar'].forEach(key => {
+                const chip = document.getElementById(`chip-kas-${key}`);
+                chip.className = key === filter
+                    ? 'px-2.5 py-1 rounded-full bg-emerald-600 text-white'
+                    : 'px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200';
+            });
+            renderDaftarKas();
+        }
+
+        function kirimLaporanKasKeWA() {
+            const { masuk, keluar, saldo } = hitungRingkasanKas();
+            const rincianTerbaru = appState.kas.slice(0, 5).map(t => {
+                const tanda = t.jenis === 'masuk' ? '+' : '-';
+                return `• [${formatTanggalIndo(t.tanggal)}] ${t.keterangan}: ${tanda}${formatRupiah(t.nominal)}`;
+            }).join('\n');
+
+            const pesan =
+`*LAPORAN KEUANGAN KAS RT 01 / RW 01*
+${ALAMAT_RESMI}
+Ketua RT: Bapak Suryana
+
+*Ringkasan Kas RT:*
+• Total Kas Masuk: ${formatRupiah(masuk)}
+• Total Kas Keluar: ${formatRupiah(keluar)}
+• *Saldo Kas Akhir: ${formatRupiah(saldo)}*
+
+*5 Transaksi Terakhir:*
+${rincianTerbaru || '- Belum ada transaksi'}
+
+Hatur nuhun atas partisipasi warga Kp. Patrol.`;
+
+            window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank');
+        }
+
+        function exportKeuanganCSV() {
+            const { masuk, keluar, saldo } = hitungRingkasanKas();
+            const rows = [
+                ['LAPORAN KEUANGAN KAS RT 01 / RW 01 KP. PATROL - KETUA RT: BAPAK SURYANA'],
+                ['Alamat: Kp. Patrol RT 01 RW 01, Desa Sukasono, Kec. Sukawening, Kab. Garut'],
+                [],
+                ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Nominal (Rp)']
+            ];
+
+            appState.kas.forEach(t => {
+                rows.push([
+                    t.tanggal,
+                    t.jenis === 'masuk' ? 'Kas Masuk' : 'Kas Keluar',
+                    `"${(t.kategori || '').replace(/"/g, '""')}"`,
+                    `"${(t.keterangan || '').replace(/"/g, '""')}"`,
+                    t.jenis === 'masuk' ? t.nominal : -t.nominal
+                ]);
+            });
+
+            rows.push([]);
+            rows.push(['', '', '', 'Total Kas Masuk', masuk]);
+            rows.push(['', '', '', 'Total Kas Keluar', keluar]);
+            rows.push(['', '', '', 'Saldo Kas Akhir', saldo]);
+
+            const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
+            const link = document.createElement('a');
+            link.setAttribute('href', encodeURI(csvContent));
+            link.setAttribute('download', `Laporan_Kas_RT01_Patrol_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast('File Excel (CSV) Laporan Kas RT berhasil diunduh!');
+        }
+
+        function cetakLaporanKeuanganPDF() {
+            const { masuk, keluar, saldo } = hitungRingkasanKas();
+            const barisTabel = appState.kas.map((t, idx) => `
+                <tr>
+                    <td style="border:1px solid #333;padding:6px;text-align:center;">${idx + 1}</td>
+                    <td style="border:1px solid #333;padding:6px;">${formatTanggalIndo(t.tanggal)}</td>
+                    <td style="border:1px solid #333;padding:6px;">${t.kategori}</td>
+                    <td style="border:1px solid #333;padding:6px;">${t.keterangan}</td>
+                    <td style="border:1px solid #333;padding:6px;text-align:right;">${t.jenis === 'masuk' ? formatRupiah(t.nominal) : '-'}</td>
+                    <td style="border:1px solid #333;padding:6px;text-align:right;">${t.jenis === 'keluar' ? formatRupiah(t.nominal) : '-'}</td>
+                </tr>
+            `).join('');
+
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = `
+                <div style="font-family: 'Times New Roman', serif; color: #000; line-height: 1.4;">
+                    <div style="text-align:center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 16px;">
+                        <div style="font-size:14px; font-weight:bold;">PEMERINTAH KABUPATEN GARUT</div>
+                        <div style="font-size:14px; font-weight:bold;">KECAMATAN SUKAWENING • DESA SUKASONO</div>
+                        <div style="font-size:17px; font-weight:bold; margin-top:2px;">PENGURUS RUKUN TETANGGA (RT 01 / RW 01)</div>
+                        <div style="font-size:12px;">Sekretariat: Kp. Patrol RT 01 RW 01, Ds. Sukasono, Kec. Sukawening, Kab. Garut</div>
+                    </div>
+
+                    <h2 style="text-align:center; font-size:15px; font-weight:bold; text-decoration:underline; margin-bottom:14px;">LAPORAN KEUANGAN KAS RT 01 / RW 01</h2>
+
+                    <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px;">
+                        <thead>
+                            <tr style="background:#f1f5f9;">
+                                <th style="border:1px solid #333;padding:6px;width:34px;">No</th>
+                                <th style="border:1px solid #333;padding:6px;width:95px;">Tanggal</th>
+                                <th style="border:1px solid #333;padding:6px;width:120px;">Kategori</th>
+                                <th style="border:1px solid #333;padding:6px;">Uraian Transaksi</th>
+                                <th style="border:1px solid #333;padding:6px;width:110px;">Kas Masuk</th>
+                                <th style="border:1px solid #333;padding:6px;width:110px;">Kas Keluar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${barisTabel || '<tr><td colspan="6" style="border:1px solid #333;padding:10px;text-align:center;">Belum ada data transaksi</td></tr>'}
+                        </tbody>
+                        <tfoot>
+                            <tr style="font-weight:bold; background:#f8fafc;">
+                                <td colspan="4" style="border:1px solid #333;padding:6px;text-align:right;">TOTAL PEMASUKAN & PENGELUARAN</td>
+                                <td style="border:1px solid #333;padding:6px;text-align:right;">${formatRupiah(masuk)}</td>
+                                <td style="border:1px solid #333;padding:6px;text-align:right;">${formatRupiah(keluar)}</td>
+                            </tr>
+                            <tr style="font-weight:bold; background:#ecfdf5;">
+                                <td colspan="4" style="border:1px solid #333;padding:8px;text-align:right;">SALDO KAS AKHIR RT 01</td>
+                                <td colspan="2" style="border:1px solid #333;padding:8px;text-align:right;font-size:13px;">${formatRupiah(saldo)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div style="display:flex; justify-content:flex-end; margin-top:28px; font-size:12px;">
+                        <div style="text-align:center; width:230px;">
+                            <div>Sukasono, ${formatTanggalHariIni()}</div>
+                            <div>Ketua RT 01 / RW 01 Kp. Patrol</div>
+                            <div style="height:64px;"></div>
+                            <div style="font-weight:bold; text-decoration:underline;">BAPAK SURYANA</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            window.print();
+        }
+
+        // ==================== LAPORAN WARGA & CETAK SURAT PENGANTAR PDF ====================
+        function autofillWargaKeLaporan(wargaIdStr) {
+            if (!isRTUnlocked || !wargaIdStr) return;
+            const w = appState.warga.find(item => item.id === Number(wargaIdStr));
+            if (!w) return;
+            document.getElementById('laporan-nama').value = w.nama;
+            document.getElementById('laporan-nokk').value = w.noKK;
+            document.getElementById('laporan-nowa').value = w.noWA;
+        }
+
+        function simpanDanKirimLaporan(e) {
+            e.preventDefault();
+            const nama = document.getElementById('laporan-nama').value.trim();
+            const noKK = document.getElementById('laporan-nokk').value.trim();
+            const noWA = document.getElementById('laporan-nowa').value.trim();
+            const kategori = document.getElementById('laporan-kategori').value;
+            const isi = document.getElementById('laporan-isi').value.trim();
+
+            if (!/^\d{16}$/.test(noKK)) {
+                showToast('Nomor KK harus 16 digit angka!');
+                return;
+            }
+
+            appState.laporan.unshift({
+                id: Date.now(),
+                nama,
+                noKK,
+                noWA,
+                kategori,
+                isi,
+                tanggal: formatTanggalHariIni(),
+                status: 'Baru'
+            });
+
+            saveState();
+
+            const teksWA =
+`Assalamualaikum Bapak Suryana (Ketua RT 01 / RW 01),
+
+Saya warga *${ALAMAT_RESMI}* mengajukan laporan / layanan RT:
+
+*Nama:* ${nama}
+*No. KK:* ${noKK}
+*No. WA:* ${noWA}
+*Jenis:* ${kategori}
+*Keterangan:*
+${isi}
+
+Hatur nuhun Pak RT Suryana.`;
+
+            const tujuanWA = formatWAInternational(appState.waKetuaRT);
+            document.getElementById('form-laporan-warga').reset();
+            showToast('Laporan tersimpan! Membuka WhatsApp Bapak Suryana...');
+            window.open(`https://wa.me/${tujuanWA}?text=${encodeURIComponent(teksWA)}`, '_blank');
+        }
+
+        function ubahStatusLaporan(id) {
+            if (!isRTUnlocked) {
+                showToast('Hanya Ketua RT yang dapat mengubah status laporan.');
+                return;
+            }
+            const urutan = ['Baru', 'Diproses', 'Selesai'];
+            const lap = appState.laporan.find(item => item.id === id);
+            if (!lap) return;
+            lap.status = urutan[(urutan.indexOf(lap.status) + 1) % urutan.length];
+            saveState();
+            showToast(`Status laporan: ${lap.status}`);
+        }
+
+        function hapusLaporan(id) {
+            if (!isRTUnlocked) {
+                showToast('Hanya Ketua RT yang dapat menghapus laporan.');
+                return;
+            }
+            appState.laporan = appState.laporan.filter(item => item.id !== id);
+            saveState();
+            showToast('Laporan dihapus.');
+        }
+
+        function cetakSuratPengantarPDF(laporanId) {
+            const lap = appState.laporan.find(item => item.id === laporanId);
+            if (!lap) return;
+
+            const nomorSurat = `${String(lap.id).slice(-3)}/RT01-RW01/SKS/${new Date().getFullYear()}`;
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = `
+                <div style="font-family: 'Times New Roman', serif; color: #000; line-height: 1.5; padding: 10px;">
+                    <div style="text-align:center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 18px;">
+                        <div style="font-size:14px; font-weight:bold;">PEMERINTAH KABUPATEN GARUT</div>
+                        <div style="font-size:14px; font-weight:bold;">KECAMATAN SUKAWENING • DESA SUKASONO</div>
+                        <div style="font-size:17px; font-weight:bold; margin-top:2px;">RUKUN TETANGGA (RT 01) / RUKUN WARGA (RW 01)</div>
+                        <div style="font-size:12px;">Alamat: Kp. Patrol RT 01 RW 01, Ds. Sukasono, Kec. Sukawening, Kab. Garut</div>
+                    </div>
+
+                    <div style="text-align:center; margin-bottom:18px;">
+                        <div style="font-size:15px; font-weight:bold; text-decoration:underline;">SURAT PENGANTAR / KETERANGAN RT</div>
+                        <div style="font-size:12px;">Nomor: ${nomorSurat}</div>
+                    </div>
+
+                    <p style="font-size:13px; text-align:justify; margin-bottom:12px;">
+                        Yang bertanda tangan di bawah ini Ketua RT 01 / RW 01 Kampung Patrol, Desa Sukasono, Kecamatan Sukawening, Kabupaten Garut, menerangkan dengan sebenarnya bahwa:
+                    </p>
+
+                    <table style="font-size:13px; margin-left:16px; margin-bottom:14px; border-collapse:collapse;">
+                        <tr><td style="padding:4px 12px 4px 0; width:160px;">Nama Lengkap</td><td>: <strong>${lap.nama}</strong></td></tr>
+                        <tr><td style="padding:4px 12px 4px 0;">Nomor Kartu Keluarga</td><td>: ${lap.noKK}</td></tr>
+                        <tr><td style="padding:4px 12px 4px 0;">Nomor Telepon / WA</td><td>: ${lap.noWA}</td></tr>
+                        <tr><td style="padding:4px 12px 4px 0;">Alamat</td><td>: Kp. Patrol RT 01 RW 01, Ds. Sukasono, Kec. Sukawening, Kab. Garut</td></tr>
+                        <tr><td style="padding:4px 12px 4px 0;">Jenis Layanan</td><td>: ${lap.kategori}</td></tr>
+                        <tr><td style="padding:4px 12px 4px 0; vertical-align:top;">Keperluan / Keterangan</td><td>: ${lap.isi}</td></tr>
+                    </table>
+
+                    <p style="font-size:13px; text-align:justify; margin-bottom:24px;">
+                        Demikian surat pengantar ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya oleh yang bersangkutan.
+                    </p>
+
+                    <div style="display:flex; justify-content:space-between; margin-top:32px; font-size:13px;">
+                        <div style="text-align:center; width:210px;">
+                            <div>Pemohon / Warga,</div>
+                            <div style="height:68px;"></div>
+                            <div style="font-weight:bold; text-decoration:underline;">${lap.nama}</div>
+                        </div>
+                        <div style="text-align:center; width:230px;">
+                            <div>Sukasono, ${lap.tanggal}</div>
+                            <div>Ketua RT 01 / RW 01 Kp. Patrol</div>
+                            <div style="height:68px;"></div>
+                            <div style="font-weight:bold; text-decoration:underline;">BAPAK SURYANA</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            window.print();
+        }
+
+        // ==================== PENGATURAN ====================
+        function simpanPengaturanWA(e) {
+            e.preventDefault();
+            if (!isRTUnlocked) {
+                switchTab('warga');
+                showToast('Masukkan PIN Ketua RT terlebih dahulu untuk mengubah nomor WA RT.');
+                return;
+            }
+            const val = document.getElementById('setting-wa-rt').value.trim();
+            if (!val) return;
+            appState.waKetuaRT = val;
+            saveState();
+            showToast('Nomor WhatsApp Bapak Suryana diperbarui!');
+        }
+
+
+        // ==================== RENDER UI ====================
+        function renderStatusAksesRT() {
+            const headerBadge = document.getElementById('header-role-badge');
+            const navDot = document.getElementById('nav-warga-lock-dot');
+            const lockScreen = document.getElementById('warga-lock-screen');
+            const unlockedContent = document.getElementById('warga-unlocked-content');
+            const boxPilihWarga = document.getElementById('box-pilih-warga-rt');
+            const btnTambahPengumuman = document.getElementById('btn-tambah-pengumuman');
+            const statLockWarga = document.getElementById('stat-lock-warga');
+            const statLockKK = document.getElementById('stat-lock-kk');
+            const quickSubWarga = document.getElementById('quick-sub-warga');
+
+            if (isRTUnlocked) {
+                headerBadge.className = 'inline-flex items-center gap-1 bg-white text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold shadow-xs active:scale-95 transition';
+                headerBadge.innerHTML = `<i data-lucide="shield-check" class="w-2.5 h-2.5 text-emerald-600"></i><span>Terbuka (Bpk. Suryana)</span>`;
+
+                navDot.className = 'absolute top-1 right-3.5 w-2 h-2 rounded-full bg-emerald-500';
+                lockScreen.classList.add('hidden');
+                unlockedContent.classList.remove('hidden');
+                boxPilihWarga.classList.remove('hidden');
+                btnTambahPengumuman.classList.remove('hidden');
+                statLockWarga.classList.add('hidden');
+                statLockKK.classList.add('hidden');
+                quickSubWarga.innerText = 'Terbuka (RT)';
+            } else {
+                headerBadge.className = 'inline-flex items-center gap-1 bg-amber-400/20 text-amber-100 border border-amber-300/30 px-2 py-0.5 rounded-full text-[10px] font-bold active:scale-95 transition';
+                headerBadge.innerHTML = `<i data-lucide="lock" class="w-2.5 h-2.5"></i><span>Terkunci (Mode Warga)</span>`;
+
+                navDot.className = 'absolute top-1 right-3.5 w-2 h-2 rounded-full bg-amber-500';
+                lockScreen.classList.remove('hidden');
+                unlockedContent.classList.add('hidden');
+                boxPilihWarga.classList.add('hidden');
+                btnTambahPengumuman.classList.add('hidden');
+                statLockWarga.classList.remove('hidden');
+                statLockKK.classList.remove('hidden');
+                quickSubWarga.innerText = 'Khusus PIN RT';
+            }
+        }
+
+        function renderPengumuman() {
+            const container = document.getElementById('container-pengumuman');
+            if (appState.pengumuman.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border border-slate-200/70">Belum ada pengumuman RT.</div>`;
+                return;
+            }
+            container.innerHTML = appState.pengumuman.map(p => `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                            <h4 class="text-xs font-extrabold text-slate-800">${p.judul}</h4>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-[10px] text-slate-400">${p.tanggal}</span>
+                            ${isRTUnlocked ? `
+                                <button onclick="hapusPengumuman(${p.id})" class="text-slate-400 hover:text-rose-500 p-0.5">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">${p.isi}</p>
+                </div>
+            `).join('');
+        }
+
+        function renderDaftarWarga() {
+            const container = document.getElementById('container-daftar-warga');
+            if (!isRTUnlocked) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const keyword = (document.getElementById('input-cari-warga').value || '').toLowerCase();
+            const hasil = appState.warga.filter(w => {
+                const cocok = w.nama.toLowerCase().includes(keyword) ||
+                              (w.noKK || '').includes(keyword) ||
+                              (w.blok || '').toLowerCase().includes(keyword);
+                if (!cocok) return false;
+                if (filterWargaAktif === 'berkas') return Boolean(w.fileKK);
+                if (filterWargaAktif === 'belum') return !w.fileKK;
+                if (filterWargaAktif === 'dihuni') return (w.statusRumah || 'Dihuni') === 'Dihuni';
+                if (filterWargaAktif === 'kosong') return w.statusRumah === 'Kosong';
+                return true;
+            });
+
+            if (hasil.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/70 space-y-1">
+                        <p class="text-xs font-bold text-slate-600">Data warga tidak ditemukan</p>
+                        <p class="text-[11px] text-slate-400">Ubah pencarian atau ketuk "+ Tambah Warga".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = hasil.map(w => {
+                const punyaKK = Boolean(w.fileKK);
+                const dihuni = (w.statusRumah || 'Dihuni') === 'Dihuni';
+                const waLink = `https://wa.me/${formatWAInternational(w.noWA)}`;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button onclick="toggleStatusRumah(${w.id})" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${dihuni ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}" title="Ketuk untuk ubah status rumah">
+                                        ${dihuni ? 'Dihuni' : 'Kosong'} ↻
+                                    </button>
+                                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${punyaKK ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                        ${punyaKK ? 'File KK Ada' : 'Belum Upload KK'}
+                                    </span>
+                                </div>
+                                <h4 class="font-extrabold text-sm text-slate-800">${w.nama}</h4>
+                                <p class="text-[11px] text-slate-500">${w.blok || 'Kp. Patrol RT 01'}</p>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <a href="${waLink}" target="_blank" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+                                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                                    <span>WA</span>
+                                </a>
+                                <button onclick="bukaFormEditWarga(${w.id})" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl" title="Edit">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="hapusWarga(${w.id})" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-500 rounded-xl" title="Hapus">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100 flex items-center justify-between gap-2 text-xs">
+                            <button onclick="salinTeks('${w.noKK}', 'No. KK ${w.noKK} disalin!')" class="flex items-center gap-1.5 text-left group">
+                                <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                <span class="font-mono font-bold text-slate-700 group-hover:text-emerald-700">${w.noKK}</span>
+                                <i data-lucide="copy" class="w-3 h-3 text-slate-400"></i>
+                            </button>
+                            <span class="text-[11px] font-semibold text-slate-500">${w.noWA}</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="bukaPreviewKK(${w.id})" class="py-2 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition ${punyaKK ? 'bg-teal-600 hover:bg-teal-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                                <i data-lucide="${punyaKK ? 'eye' : 'upload'}" class="w-3.5 h-3.5"></i>
+                                <span>${punyaKK ? 'Lihat & Unduh KK' : 'Upload KK'}</span>
+                            </button>
+                            <button onclick="buatLaporanAtasNamaWarga(${w.id})" class="py-2 px-2.5 rounded-xl text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
+                                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                                <span>Buat Laporan</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderDaftarKas() {
+            const container = document.getElementById('container-daftar-kas');
+            const hasil = appState.kas.filter(t => {
+                if (filterKasAktif === 'masuk') return t.jenis === 'masuk';
+                if (filterKasAktif === 'keluar') return t.jenis === 'keluar';
+                return true;
+            });
+
+            if (hasil.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/70">Belum ada transaksi kas pada kategori ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = hasil.map(t => {
+                const isMasuk = t.jenis === 'masuk';
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-xl ${isMasuk ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'} flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="${isMasuk ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="space-y-0.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${t.kategori}</span>
+                                    <span class="text-[10px] text-slate-400">${formatTanggalIndo(t.tanggal)}</span>
+                                </div>
+                                <p class="text-xs font-bold text-slate-800 leading-snug">${t.keterangan}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">
+                                ${isMasuk ? '+' : '-'}${formatRupiah(t.nominal)}
+                            </span>
+                            ${isRTUnlocked ? `
+                                <button onclick="hapusTransaksiKas(${t.id})" class="p-1 text-slate-400 hover:text-rose-500 transition" title="Hapus Transaksi">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function maskNoKK(noKK) {
+            if (!noKK || noKK.length < 8) return '****************';
+            return noKK.slice(0, 4) + '********' + noKK.slice(-4);
+        }
+
+        function renderDaftarLaporan() {
+            const container = document.getElementById('container-daftar-laporan');
+            document.getElementById('label-jumlah-arsip').innerText = `${appState.laporan.length} Laporan`;
+
+            const badgeStatus = (st) => {
+                if (st === 'Selesai') return 'bg-emerald-100 text-emerald-700';
+                if (st === 'Diproses') return 'bg-amber-100 text-amber-700';
+                return 'bg-blue-100 text-blue-700';
+            };
+
+            if (appState.laporan.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/70">Belum ada riwayat laporan warga.</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.laporan.map(lap => {
+                const tampilKK = isRTUnlocked ? lap.noKK : maskNoKK(lap.noKK);
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${lap.kategori}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="ubahStatusLaporan(${lap.id})" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${badgeStatus(lap.status)}">
+                                    ${lap.status} ${isRTUnlocked ? '↻' : ''}
+                                </button>
+                                <button onclick="cetakSuratPengantarPDF(${lap.id})" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center gap-1">
+                                    <i data-lucide="printer" class="w-3 h-3"></i>
+                                    <span>Surat PDF</span>
+                                </button>
+                                ${isRTUnlocked ? `
+                                    <button onclick="hapusLaporan(${lap.id})" class="p-1 text-slate-400 hover:text-rose-500">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-700 leading-relaxed font-medium">${lap.isi}</p>
+
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                            <div>
+                                <strong class="text-slate-700">${lap.nama}</strong>
+                                <span class="font-mono text-[10px] text-slate-400 block">KK: ${tampilKK}</span>
+                            </div>
+                            <span>${lap.tanggal}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderDropdownWargaLaporan() {
+            const select = document.getElementById('laporan-pilih-warga');
+            if (!isRTUnlocked) {
+                select.innerHTML = `<option value="">-- Ketik Manual --</option>`;
+                return;
+            }
+            const currentVal = select.value;
+            select.innerHTML = `<option value="">-- Ketik Manual / Pilih Nama Warga Kp. Patrol --</option>` +
+                appState.warga.map(w => `<option value="${w.id}">${w.nama} (${w.blok || 'Kp. Patrol'})</option>`).join('');
+            select.value = currentVal;
+        }
+
+        function renderAll() {
+            renderStatusAksesRT();
+
+            const { masuk, keluar, saldo } = hitungRingkasanKas();
+            document.getElementById('stat-saldo-kas').innerText = formatRupiah(saldo);
+            document.getElementById('kas-saldo-utama').innerText = formatRupiah(saldo);
+            document.getElementById('kas-total-masuk').innerText = formatRupiah(masuk);
+            document.getElementById('kas-total-keluar').innerText = formatRupiah(keluar);
+
+            document.getElementById('stat-total-warga').innerText = appState.warga.length;
+            document.getElementById('stat-total-kk').innerText = appState.warga.filter(w => Boolean(w.fileKK)).length;
+            document.getElementById('stat-total-laporan-badge').innerText = `${appState.laporan.length} Laporan`;
+
+            document.getElementById('beranda-wa-rt').innerText = `WA: ${appState.waKetuaRT}`;
+            document.getElementById('beranda-btn-wa-rt').href = `https://wa.me/${formatWAInternational(appState.waKetuaRT)}`;
+            document.getElementById('setting-wa-rt').value = appState.waKetuaRT;
+
+            renderPengumuman();
+            renderDropdownWargaLaporan();
+            renderDaftarWarga();
+            renderDaftarKas();
+            renderDaftarLaporan();
+            lucide.createIcons();
+        }
+
+        window.onload = function () {
+            renderAll();
+            initCloud();
+        };
+    </script>
+</body>
+</html>
