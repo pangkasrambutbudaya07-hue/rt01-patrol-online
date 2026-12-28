@@ -836,16 +836,43 @@
             if (el) { el.textContent = message; el.className = 'text-xs text-center ' + (isError ? 'text-red-600' : 'text-slate-500'); }
         }
 
-        async function saveStateToCloud() {
-            if (!cloudSession) return;
-            const snapshot = JSON.parse(JSON.stringify(appState));
-            cloudSaving = cloudSaving.then(async () => {
-                const { error } = await supabaseClient.from(CLOUD_TABLE)
-                    .upsert({ id: 1, state: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'id' });
-                if (error) { console.error('Cloud save error:', error); showToast('Gagal sinkron ke server: ' + error.message); }
-            });
-            return cloudSaving;
+        
+async function saveStateToCloud() {
+    if (!cloudSession) return;
+
+    const snapshot = JSON.parse(JSON.stringify(appState));
+
+    cloudSaving = cloudSaving.then(async () => {
+        const { error } = await supabaseClient
+            .from(CLOUD_TABLE)
+            .upsert({
+                id: 1,
+                state: snapshot,
+                updated_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+
+        if (error) {
+            console.error('Cloud save error:', error);
+            showToast('Gagal sinkron ke server: ' + error.message);
+            return;
         }
+
+        const { error: publicError } = await supabaseClient
+            .from('rt01_public_view')
+            .update({
+                pengumuman: snapshot.pengumuman || []
+            })
+            .eq('id', 1);
+
+        if (publicError) {
+            console.error('Public announcement sync error:', publicError);
+            showToast('Pengumuman gagal disinkronkan: ' + publicError.message);
+        }
+    });
+
+    return cloudSaving;
+}
+
 
         async function loadStateFromCloud() {
             const { data, error } = await supabaseClient.from(CLOUD_TABLE).select('state').eq('id', 1).maybeSingle();
