@@ -1,0 +1,17 @@
+{
+  "name": "RT 01 Patrol Online",
+  "short_name": "RT 01 Patrol",
+  "start_url": "/rt01-patrol-online/",
+  "scope": "/rt01-patrol-online/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/rt01-patrol-online/icon-rt01.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
