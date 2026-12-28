@@ -2178,5 +2178,240 @@ Hatur nuhun Pak RT Suryana.`;
     }
 })();
 </script>
+    <script>
+(function () {
+    let modeWargaLanjutan = false;
+    let saldoPublik = 0;
+    let masukPublik = 0;
+    let keluarPublik = 0;
+
+    // Perbarui informasi publik setiap pengurus menyimpan data
+    const simpanSebelumnya = window.saveStateToCloud;
+
+    if (simpanSebelumnya) {
+        window.saveStateToCloud = async function () {
+            await simpanSebelumnya();
+
+            if (!cloudSession) return;
+
+            const ringkasan = hitungRingkasanKas();
+
+            const { error: kasError } = await supabaseClient
+                .from('rt01_public_view')
+                .upsert({
+                    id: 1,
+                    saldo_kas: ringkasan.saldo,
+                    kas_masuk: ringkasan.masuk,
+                    kas_keluar: ringkasan.keluar,
+                    pengumuman: appState.pengumuman || []
+                }, { onConflict: 'id' });
+
+            if (kasError) console.error(kasError);
+
+            await supabaseClient
+                .from('rt01_public_residents')
+                .delete()
+                .neq('id', '');
+
+            const namaWarga = (appState.warga || [])
+                .filter(w => w.nama)
+                .map((w, i) => ({
+                    id: 'warga-' + i,
+                    nama: w.nama
+                }));
+
+            if (namaWarga.length) {
+                const { error } = await supabaseClient
+                    .from('rt01_public_residents')
+                    .insert(namaWarga);
+
+                if (error) console.error(error);
+            }
+        };
+    }
+
+    // Menu warga
+    window.switchTab = function (tab) {
+        if (modeWargaLanjutan &&
+            !['beranda', 'warga', 'kas', 'laporan'].includes(tab)) {
+            return;
+        }
+
+        ['beranda', 'warga', 'kas', 'laporan', 'pengaturan']
+            .forEach(n => {
+                const panel = document.getElementById('panel-' + n);
+                const btn = document.getElementById('nav-btn-' + n);
+
+                if (panel) panel.classList.toggle('hidden', n !== tab);
+                if (btn) btn.classList.toggle('hidden',
+                    modeWargaLanjutan && n === 'pengaturan');
+            });
+    };
+
+    async function tampilkanNamaWarga() {
+        const { data, error } = await supabaseClient
+            .from('rt01_public_residents')
+            .select('id,nama')
+            .order('nama');
+
+        const panel = document.getElementById('panel-warga');
+
+        if (error) {
+            panel.innerHTML = '<p class="p-4">Daftar nama belum dapat dimuat.</p>';
+            return;
+        }
+
+        panel.innerHTML = `
+            <div class="bg-white rounded-2xl p-4 space-y-3">
+                <h2 class="font-bold text-lg">Daftar Nama Warga</h2>
+                ${(data || []).map((w, i) => `
+                    <div class="border-b py-2 text-sm">
+                        ${i + 1}. ${aman(w.nama)}
+                    </div>
+                `).join('') || '<p class="text-sm text-slate-500">Belum ada nama warga.</p>'}
+                <p class="text-xs text-slate-400">
+                    Informasi pribadi warga tidak ditampilkan.
+                </p>
+            </div>`;
+    }
+
+    function aman(teks) {
+        return String(teks || '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;',
+            '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function tampilkanKasWarga() {
+        document.getElementById('panel-kas').innerHTML = `
+            <div class="bg-white rounded-2xl p-5 space-y-4">
+                <h2 class="font-bold text-lg">Transparansi Kas RT 01</h2>
+                <div class="rounded-xl bg-emerald-50 p-4">
+                    <p class="text-sm">Total Kas Masuk</p>
+                    <p class="text-xl font-bold">${formatRupiah(masukPublik)}</p>
+                </div>
+                <div class="rounded-xl bg-rose-50 p-4">
+                    <p class="text-sm">Total Kas Keluar</p>
+                    <p class="text-xl font-bold">${formatRupiah(keluarPublik)}</p>
+                </div>
+                <div class="rounded-xl bg-slate-100 p-4">
+                    <p class="text-sm">Saldo Kas Akhir</p>
+                    <p class="text-2xl font-extrabold">${formatRupiah(saldoPublik)}</p>
+                </div>
+            </div>`;
+    }
+
+    function tampilkanFormLaporan() {
+        document.getElementById('panel-laporan').innerHTML = `
+            <div class="bg-white rounded-2xl p-5 space-y-4">
+                <h2 class="font-bold text-lg">Kirim Laporan Warga</h2>
+                <form id="form-laporan-publik" class="space-y-3">
+                    <div>
+                        <label class="text-sm font-semibold">Nama pelapor</label>
+                        <input id="nama-laporan-publik" required maxlength="100"
+                            class="w-full border rounded-xl p-3"
+                            placeholder="Nama lengkap">
+                    </div>
+                    <div>
+                        <label class="text-sm font-semibold">Isi laporan</label>
+                        <textarea id="isi-laporan-publik" required minlength="5"
+                            maxlength="2000" rows="5"
+                            class="w-full border rounded-xl p-3"
+                            placeholder="Tuliskan laporan atau pengaduan"></textarea>
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-emerald-600 text-white rounded-xl p-3 font-bold">
+                        Kirim Laporan
+                    </button>
+                </form>
+                <p id="status-laporan-publik" class="text-sm"></p>
+            </div>`;
+
+        document.getElementById('form-laporan-publik')
+            .addEventListener('submit', async function (e) {
+                e.preventDefault();
+
+                const nama = document.getElementById('nama-laporan-publik').value.trim();
+                const isi = document.getElementById('isi-laporan-publik').value.trim();
+                const status = document.getElementById('status-laporan-publik');
+
+                status.textContent = 'Mengirim laporan...';
+
+                const { error } = await supabaseClient
+                    .from('rt01_public_reports')
+                    .insert({ nama_pelapor: nama, isi: isi });
+
+                if (error) {
+                    status.textContent = 'Gagal mengirim: ' + error.message;
+                } else {
+                    status.textContent = 'Laporan berhasil dikirim kepada pengurus.';
+                    document.getElementById('form-laporan-publik').reset();
+                }
+            });
+    }
+
+    const fungsiWargaLama = window.connectPublicGuest;
+
+    window.connectPublicGuest = async function () {
+        try {
+            const { data, error } = await supabaseClient
+                .from('rt01_public_view')
+                .select('saldo_kas,kas_masuk,kas_keluar,pengumuman')
+                .eq('id', 1)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            modeWargaLanjutan = true;
+            saldoPublik = Number(data?.saldo_kas || 0);
+            masukPublik = Number(data?.kas_masuk || 0);
+            keluarPublik = Number(data?.kas_keluar || 0);
+
+            appState = {
+                waKetuaRT: '',
+                pinKetuaRT: '',
+                warga: [],
+                kas: [],
+                laporan: [],
+                pengumuman: Array.isArray(data?.pengumuman)
+                    ? data.pengumuman : []
+            };
+
+            isRTUnlocked = false;
+
+            document.getElementById('cloud-login').style.display = 'none';
+            document.getElementById('app-shell').style.display = 'flex';
+
+            const nav = document.querySelector('nav.fixed.bottom-0');
+            if (nav) nav.style.gridTemplateColumns = 'repeat(4,1fr)';
+
+            ['warga', 'kas', 'laporan'].forEach(n => {
+                const b = document.getElementById('nav-btn-' + n);
+                if (b) b.classList.remove('hidden');
+            });
+
+            const pengaturan = document.getElementById('nav-btn-pengaturan');
+            if (pengaturan) pengaturan.classList.add('hidden');
+
+            const keluar = document.querySelector(
+                'button[onclick="logoutCloud()"]'
+            );
+            if (keluar) keluar.style.display = 'none';
+
+            await tampilkanNamaWarga();
+            tampilkanKasWarga();
+            tampilkanFormLaporan();
+
+            switchTab('beranda');
+
+            const saldo = document.getElementById('stat-saldo-kas');
+            if (saldo) saldo.textContent = formatRupiah(saldoPublik);
+
+        } catch (e) {
+            alert('Gagal membuka menu warga: ' + e.message);
+        }
+    };
+})();
+</script>
 </body>
 </html>
