@@ -1127,27 +1127,38 @@ async function saveStateToCloud() {
         }
 
         // ==================== PENGUMUMAN RT ====================
-        function simpanPengumuman(e) {
-            e.preventDefault();
-            if (!isRTUnlocked) return;
-            const judul = document.getElementById('pengumuman-judul').value.trim();
-            const isi = document.getElementById('pengumuman-isi').value.trim();
-            if (!judul || !isi) return;
+        
+async function simpanPengumuman(e) {
+    e.preventDefault();
 
-            appState.pengumuman.unshift({
-                id: Date.now(),
-                judul,
-                isi,
-                tanggal: formatTanggalHariIni()
-            });
+    if (!isRTUnlocked) return;
 
-            if (saveState()) {
-                document.getElementById('pengumuman-judul').value = '';
-                document.getElementById('pengumuman-isi').value = '';
-                tutupModal('modal-pengumuman');
-                showToast('Pengumuman baru berhasil diterbitkan!');
-            }
-        }
+    const judul = document.getElementById('pengumuman-judul').value.trim();
+    const isi = document.getElementById('pengumuman-isi').value.trim();
+
+    if (!judul || !isi) {
+        showToast('Judul dan isi pengumuman harus diisi!');
+        return;
+    }
+
+    appState.pengumuman.unshift({
+        id: Date.now(),
+        judul,
+        isi,
+        tanggal: formatTanggalHariIni()
+    });
+
+    saveState();
+
+    await saveStateToCloud();
+
+    document.getElementById('pengumuman-judul').value = '';
+    document.getElementById('pengumuman-isi').value = '';
+
+    tutupModal('modal-pengumuman');
+    showToast('Pengumuman berhasil diterbitkan!');
+}
+
 
         function hapusPengumuman(id) {
             if (!isRTUnlocked) return;
