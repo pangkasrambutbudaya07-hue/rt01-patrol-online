@@ -2370,7 +2370,22 @@ Hatur nuhun Pak RT Suryana.`;
                 }
             });
     }
+    let intervalPengumumanPublik = null;
 
+async function perbaruiPengumumanPublik() {
+    const { data, error } = await supabaseClient
+        .from('rt01_public_view')
+        .select('pengumuman')
+        .eq('id', 1)
+        .maybeSingle();
+
+    if (error || !data) return;
+
+    appState.pengumuman = Array.isArray(data.pengumuman)
+        ? data.pengumuman : [];
+
+    renderPengumuman();
+}
     const fungsiWargaLama = window.connectPublicGuest;
 
     window.connectPublicGuest = async function () {
@@ -2423,6 +2438,13 @@ Hatur nuhun Pak RT Suryana.`;
             renderPengumuman();
             tampilkanKasWarga();
             tampilkanFormLaporan();
+            if (intervalPengumumanPublik) {
+    clearInterval(intervalPengumumanPublik);
+}
+
+intervalPengumumanPublik = setInterval(
+    perbaruiPengumumanPublik, 10000
+);
 
             switchTab('beranda');
 
