@@ -1003,22 +1003,40 @@
             input.value = input.value.slice(0, -1);
         }
 
-        function verifikasiPinRT(e) {
+        async function verifikasiPinRT(e) {
             if (e) e.preventDefault();
             const input = document.getElementById('input-pin-rt');
             const pinDimasukkan = (input.value || '').trim();
 
             if (pinDimasukkan === appState.pinKetuaRT) {
-                isRTUnlocked = true;
-                input.value = '';
-                renderAll();
-                showToast('Akses Ketua RT Bapak Suryana aktif!');
-            } else {
-                input.value = '';
-                showToast('PIN Ketua RT salah! Silakan coba lagi.');
+            isRTUnlocked = true;
+            input.value = '';
+            renderAll();
+            await muatLaporanPublik();
+            showToast('Akses Ketua RT Bapak Suryana aktif!');
+        } else {
+            input.value = '';
+            showToast('PIN Ketua RT salah! Silakan coba lagi.');
             }
         }
 
+        async function hapusLaporanPublik(id) {
+           if (!isRTUnlocked) return;
+           if (!confirm('Yakin ingin menghapus laporan warga ini?')) return;
+
+        const { error } = await supabaseClient
+           .from('rt01_public_reports')
+           .delete()
+           .eq('id', id);
+
+           if (error) {
+           showToast('Gagal menghapus: ' + error.message);
+           return;
+           }
+
+           showToast('Laporan berhasil dihapus.');
+           await muatLaporanPublik();
+      }
         function kunciAksesRT() {
             isRTUnlocked = false;
             tutupModal('modal-form-warga');
@@ -2429,39 +2447,61 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./service-worker.js');
   });
 }
-        async function muatLaporanPublik() {
+        
+async function muatLaporanPublik() {
     const container = document.getElementById('container-daftar-laporan');
     if (!container) return;
 
     const { data, error } = await supabaseClient
         .from('rt01_public_reports')
-        .select('*');
+        .select('*')
+        .order('id', { ascending: false });
 
     if (error) {
-        console.error('Gagal mengambil laporan warga:', error);
+        console.error('Gagal mengambil laporan:', error);
+        showToast('Gagal memuat laporan warga.');
         return;
     }
 
-    if (!data || data.length === 0) return;
+    let daftarLaporan = document.getElementById('daftar-laporan-publik');
 
-    const daftar = [...data].reverse();
+    if (!daftarLaporan) {
+        container.insertAdjacentHTML(
+            'afterbegin',
+            '<div id="daftar-laporan-publik"></div>'
+        );
+        daftarLaporan = document.getElementById('daftar-laporan-publik');
+    }
 
-    const html = daftar.map(lap => `
-        <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2">
-            <span class="text-xs font-bold text-emerald-700">
-                LAPORAN WARGA
-            </span>
-            <p class="text-sm font-bold">
-                ${String(lap.nama_pelapor || '').replace(/</g, '&lt;')}
-            </p>
-            <p class="text-sm text-slate-700">
-                ${String(lap.isi || '').replace(/</g, '&lt;')}
-            </p>
+    const aman = (teks) => String(teks || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[c]);
+
+    daftarLaporan.innerHTML = (data || []).map(lap => `
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2 mb-3">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-emerald-700">
+                    LAPORAN WARGA
+                </span>
+
+                ${isRTUnlocked ? `
+                    <button onclick="hapusLaporanPublik('${aman(lap.id)}')"
+                        class="bg-rose-100 text-rose-700 rounded-lg px-3 py-1 text-xs font-bold">
+                        Hapus
+                    </button>
+                ` : ''}
+            </div>
+
+            <p class="text-sm font-bold">${aman(lap.nama_pelapor)}</p>
+            <p class="text-sm text-slate-700">${aman(lap.isi)}</p>
         </div>
     `).join('');
+}
 
-    container.insertAdjacentHTML('afterbegin', html);
-        }
     </script>
 </body>
 </html>
