@@ -2413,5 +2413,12 @@ Hatur nuhun Pak RT Suryana.`;
     };
 })();
 </script>
+    <script>
+document.querySelectorAll('#cloud-login button').forEach(function(b){
+  if(b.textContent.includes('Masuk sebagai Warga')){
+    b.onclick = window.connectPublicGuest;
+  }
+});
+    </script>
 </body>
 </html>
