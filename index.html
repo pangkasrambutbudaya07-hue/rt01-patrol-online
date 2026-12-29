@@ -2584,6 +2584,11 @@ async function perbaruiPengumumanPublik() {
                 pengumuman: Array.isArray(data?.pengumuman)
                     ? data.pengumuman : []
             };
+            document.getElementById('beranda-wa-rt').innerText =
+    'WA: ' + appState.waKetuaRT;
+
+document.getElementById('beranda-btn-wa-rt').href =
+    'https://wa.me/' + formatWAInternational(appState.waKetuaRT);
 
             isRTUnlocked = false;
 
