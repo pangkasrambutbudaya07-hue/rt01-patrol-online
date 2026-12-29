@@ -1805,7 +1805,7 @@ Hatur nuhun Pak RT Suryana.`;
         }
 
         // ==================== PENGATURAN ====================
-        function simpanPengaturanWA(e) {
+        async function simpanPengaturanWA(e) {
             e.preventDefault();
             if (!isRTUnlocked) {
                 switchTab('warga');
@@ -1816,6 +1816,7 @@ Hatur nuhun Pak RT Suryana.`;
             if (!val) return;
             appState.waKetuaRT = val;
             saveState();
+            await saveStateToCloud();
             showToast('Nomor WhatsApp Bapak Suryana diperbarui!');
         }
 
