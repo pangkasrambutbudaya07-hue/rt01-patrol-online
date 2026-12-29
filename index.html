@@ -2537,6 +2537,7 @@ if ('serviceWorker' in navigator) {
   });
 }
         
+
 async function muatLaporanPublik() {
     const container = document.getElementById('container-daftar-laporan');
     if (!container) return;
@@ -2571,10 +2572,14 @@ async function muatLaporanPublik() {
     })[c]);
 
     daftarLaporan.innerHTML = (data || []).map(lap => `
-        <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2 mb-3">
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-3 mb-3">
             <div class="flex justify-between items-center">
                 <span class="text-xs font-bold text-emerald-700">
-                    LAPORAN WARGA
+                    ${aman(lap.kategori || 'Laporan Warga')}
+                </span>
+
+                <span class="text-xs font-bold rounded-full px-3 py-1 bg-blue-100 text-blue-700">
+                    ${aman(lap.status || 'Baru')}
                 </span>
 
                 ${isRTUnlocked ? `
@@ -2585,11 +2590,18 @@ async function muatLaporanPublik() {
                 ` : ''}
             </div>
 
-            <p class="text-sm font-bold">${aman(lap.nama_pelapor)}</p>
-            <p class="text-sm text-slate-700">${aman(lap.isi)}</p>
+            <p class="text-sm text-slate-700 leading-relaxed">
+                ${aman(lap.isi)}
+            </p>
+
+            <div class="pt-2 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                <strong class="text-slate-700">${aman(lap.nama_pelapor)}</strong>
+                <span>${aman(lap.tanggal || '')}</span>
+            </div>
         </div>
     `).join('');
 }
+
 
     </script>
 </body>
