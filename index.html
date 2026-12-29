@@ -2512,16 +2512,19 @@ async function kirimLaporanTerverifikasi() {
         return;
     }
 
-    const { error } = await supabaseClient
-        .from('rt01_public_reports')
-        .insert({
-            nama_pelapor: dataWargaTerverifikasi.nama,
-            no_kk: dataWargaTerverifikasi.no_kk,
-            no_wa: dataWargaTerverifikasi.no_wa,
-            kategori: kategori,
-            isi: isi,
-            tanggal: formatTanggalHariIni()
-        });
+    const kodePelacakan = 'RT01-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+const { error } = await supabaseClient
+    .from('rt01_public_reports')
+    .insert({
+        nama_pelapor: dataWargaTerverifikasi.nama,
+        no_kk: dataWargaTerverifikasi.no_kk,
+        no_wa: dataWargaTerverifikasi.no_wa,
+        kategori: kategori,
+        isi: isi,
+        tanggal: formatTanggalHariIni(),
+        kode_pelacakan: kodePelacakan
+    });
 
     if (error) {
         showToast('Gagal mengirim laporan: ' + error.message);
