@@ -2496,26 +2496,12 @@ async function kirimLaporanTerverifikasi() {
 }
 
 
-            status.textContent = 'Mengirim laporan...';
+                showToast('Laporan berhasil dikirim kepada pengurus.');
+    dataWargaTerverifikasi = null;
+    tampilkanFormLaporan();
+}
 
-            const { error } = await supabaseClient
-                .from('rt01_public_reports')
-                .insert({
-                    nama_pelapor: nama,
-                    no_kk: noKK,
-                    no_wa: noWA,
-                    kategori: kategori,
-                    isi: isi,
-                    tanggal: formatTanggalHariIni()
-                });
-
-            if (error) {
-                status.textContent = 'Gagal mengirim: ' + error.message;
-            } else {
-                status.textContent = 'Laporan berhasil dikirim kepada pengurus.';
-                document.getElementById('form-laporan-publik').reset();
-            }
-        });
+let intervalPengumumanPublik = null;
 }
 
 
