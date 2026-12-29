@@ -2501,6 +2501,7 @@ async function cekStatusLaporan() {
         ' | Tanggal: ' + data[0].tanggal +
         ' | Status: ' + data[0].status;
 }
+    window.cekStatusLaporan = cekStatusLaporan;
 let dataWargaTerverifikasi = null;
 
 async function verifikasiWargaLaporan() {
