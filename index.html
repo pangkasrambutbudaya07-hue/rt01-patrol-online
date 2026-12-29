@@ -2653,7 +2653,26 @@ if ('serviceWorker' in navigator) {
   });
 }
         
+async function ubahStatusLaporanPublik(id, statusBaru) {
+    if (!isRTUnlocked) {
+        showToast('Hanya Ketua RT yang dapat mengubah status.');
+        return;
+    }
 
+    const { error } = await supabaseClient
+        .from('rt01_public_reports')
+        .update({ status: statusBaru })
+        .eq('id', id);
+
+    if (error) {
+        showToast('Gagal mengubah status: ' + error.message);
+        return;
+    }
+
+    showToast('Status laporan berhasil diperbarui.');
+    await muatLaporanPublik();
+}
+window.ubahStatusLaporanPublik = ubahStatusLaporanPublik;
 async function muatLaporanPublik() {
     const container = document.getElementById('container-daftar-laporan');
     if (!container) return;
