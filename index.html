@@ -2561,7 +2561,7 @@ async function perbaruiPengumumanPublik() {
         try {
             const { data, error } = await supabaseClient
                 .from('rt01_public_view')
-                .select('saldo_kas,kas_masuk,kas_keluar,pengumuman,rincian_kas')
+                .select('saldo_kas,kas_masuk,kas_keluar,pengumuman,rincian_kas,wa_ketua_rt')
                 .eq('id', 1)
                 .maybeSingle();
 
@@ -2575,7 +2575,7 @@ async function perbaruiPengumumanPublik() {
     ? data.rincian_kas : [];
 
             appState = {
-                waKetuaRT: '',
+                waKetuaRT: data?.wa_ketua_rt || '',
                 pinKetuaRT: '',
                 warga: [],
                 kas: [],
