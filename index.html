@@ -2554,9 +2554,12 @@ async function perbaruiPengumumanPublik() {
             if (nav) nav.style.gridTemplateColumns = 'repeat(4,1fr)';
 
             ['warga', 'kas', 'laporan'].forEach(n => {
-                const b = document.getElementById('nav-btn-' + n);
-                if (b) b.classList.remove('hidden');
-            });
+    const b = document.getElementById('nav-btn-' + n);
+    if (b) {
+        b.classList.remove('hidden');
+        b.style.display = 'flex';
+    }
+});
 
             const pengaturan = document.getElementById('nav-btn-pengaturan');
             if (pengaturan) pengaturan.classList.add('hidden');
