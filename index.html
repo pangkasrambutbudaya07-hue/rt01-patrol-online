@@ -2531,7 +2531,7 @@ const { error } = await supabaseClient
         return;
     }
 
-    showToast('Laporan berhasil dikirim kepada pengurus.');
+    showToast('Laporan berhasil dikirim! Simpan kode pelacakan: ' + kodePelacakan);
     dataWargaTerverifikasi = null;
     tampilkanFormLaporan();
 }
