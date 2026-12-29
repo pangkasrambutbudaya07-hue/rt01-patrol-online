@@ -2456,6 +2456,19 @@ function tampilkanFormLaporan() {
                     Simpan & Kirim Laporan
                 </button>
             </div>
+                        <div class="border-t border-slate-200 pt-4 space-y-2">
+                <h3 class="font-bold text-sm text-slate-800">
+                    Cek Status Laporan
+                </h3>
+                <input id="kode-cek-laporan" type="text"
+                    placeholder="Masukkan kode pelacakan"
+                    class="w-full border rounded-xl p-3 text-xs uppercase">
+                <button type="button" onclick="cekStatusLaporan()"
+                    class="w-full bg-blue-600 text-white rounded-xl p-3 font-bold text-xs">
+                    Periksa Status
+                </button>
+                <div id="hasil-cek-laporan" class="text-xs"></div>
+            </div>
         </div>`;
 }
 
