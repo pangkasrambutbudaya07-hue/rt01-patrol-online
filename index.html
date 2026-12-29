@@ -2465,10 +2465,10 @@ function tampilkanFormLaporan() {
                     class="w-full border rounded-xl p-3 text-xs uppercase">
                 <button type="button" onclick="cekStatusLaporan()"
                     class="w-full bg-blue-600 text-white rounded-xl p-3 font-bold text-xs">
-                    Periksa Status
-                </button>
-                <div id="hasil-cek-laporan" class="text-xs"></div>
-            </div>
+                    <button type="button" onclick="window.cekStatusLaporan()"
+    style="display:block;width:100%;background:#2563eb;color:white;padding:14px;border-radius:12px;font-weight:bold;margin-top:12px;">
+    PERIKSA STATUS
+</button>
         </div>`;
 }
 async function cekStatusLaporan() {
