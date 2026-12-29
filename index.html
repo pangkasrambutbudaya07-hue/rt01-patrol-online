@@ -2573,9 +2573,12 @@ const { error } = await supabaseClient
         return;
     }
 
-    showToast('Laporan berhasil dikirim! Simpan kode pelacakan: ' + kodePelacakan);
-    dataWargaTerverifikasi = null;
+        dataWargaTerverifikasi = null;
     tampilkanFormLaporan();
+
+    const pesanKode = document.getElementById('status-verifikasi-warga');
+    pesanKode.textContent = 'Laporan berhasil dikirim. Kode pelacakan Anda: ' + kodePelacakan;
+    pesanKode.className = 'text-sm font-bold text-emerald-700 bg-emerald-50 p-3 rounded-xl';
 }
     window.kirimLaporanTerverifikasi = kirimLaporanTerverifikasi;
 
