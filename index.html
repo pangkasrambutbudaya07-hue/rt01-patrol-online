@@ -2264,7 +2264,8 @@ Hatur nuhun Pak RT Suryana.`;
                     kas_masuk: ringkasan.masuk,
                     kas_keluar: ringkasan.keluar,
 rincian_kas: appState.kas || [],
-pengumuman: appState.pengumuman || []
+pengumuman: appState.pengumuman || [],
+wa_ketua_rt: appState.waKetuaRT || ''
                 }, { onConflict: 'id' });
 
             if (kasError) console.error(kasError);
