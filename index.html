@@ -2536,6 +2536,8 @@ async function perbaruiPengumumanPublik() {
             saldoPublik = Number(data?.saldo_kas || 0);
             masukPublik = Number(data?.kas_masuk || 0);
             keluarPublik = Number(data?.kas_keluar || 0);
+            const rincianKasPublik = Array.isArray(data?.rincian_kas)
+    ? data.rincian_kas : [];
 
             appState = {
                 waKetuaRT: '',
