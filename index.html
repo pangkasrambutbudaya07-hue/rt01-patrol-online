@@ -2471,7 +2471,36 @@ function tampilkanFormLaporan() {
             </div>
         </div>`;
 }
+async function cekStatusLaporan() {
+    const kode = document.getElementById('kode-cek-laporan').value.trim().toUpperCase();
+    const hasil = document.getElementById('hasil-cek-laporan');
 
+    if (!kode) {
+        hasil.textContent = 'Masukkan kode pelacakan terlebih dahulu.';
+        return;
+    }
+
+    hasil.textContent = 'Memeriksa laporan...';
+
+    const { data, error } = await supabaseClient.rpc(
+        'cek_status_laporan',
+        { p_kode: kode }
+    );
+
+    if (error) {
+        hasil.textContent = 'Gagal memeriksa: ' + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        hasil.textContent = 'Kode laporan tidak ditemukan.';
+        return;
+    }
+
+    hasil.textContent = 'Kategori: ' + data[0].kategori +
+        ' | Tanggal: ' + data[0].tanggal +
+        ' | Status: ' + data[0].status;
+}
 let dataWargaTerverifikasi = null;
 
 async function verifikasiWargaLaporan() {
