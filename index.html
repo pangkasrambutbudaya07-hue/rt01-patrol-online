@@ -2526,7 +2526,7 @@ async function perbaruiPengumumanPublik() {
         try {
             const { data, error } = await supabaseClient
                 .from('rt01_public_view')
-                .select('saldo_kas,kas_masuk,kas_keluar,pengumuman')
+                .select('saldo_kas,kas_masuk,kas_keluar,pengumuman,rincian_kas')
                 .eq('id', 1)
                 .maybeSingle();
 
