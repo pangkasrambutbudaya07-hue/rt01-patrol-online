@@ -2714,12 +2714,15 @@ async function muatLaporanPublik() {
                 </span>
 
                 <span class="text-xs font-bold rounded-full px-3 py-1 bg-blue-100 text-blue-700">
-                    ${aman(lap.status || 'Baru')}
-                </span>
+    ${aman(lap.status || 'Baru')}
+</span>
 
-                ${isRTUnlocked ? `
-                    <button onclick="hapusLaporanPublik('${aman(lap.id)}')"
-                        class="bg-rose-100 text-rose-700 rounded-lg px-3 py-1 text-xs font-bold">
+${isRTUnlocked ? `
+    <button onclick="ubahStatusLaporanPublik('${aman(lap.id)}', '${(lap.status || 'Baru') === 'Baru' ? 'Diproses' : (lap.status || 'Baru') === 'Diproses' ? 'Selesai' : 'Baru'}')"
+        class="bg-amber-100 text-amber-700 rounded-lg px-3 py-1 text-xs font-bold">
+        ${(lap.status || 'Baru') === 'Baru' ? 'Proses' : (lap.status || 'Baru') === 'Diproses' ? 'Selesaikan' : 'Ulangi'}
+    </button>
+` : ''}
                         Hapus
                     </button>
                 ` : ''}
