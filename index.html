@@ -2495,19 +2495,8 @@ async function kirimLaporanTerverifikasi() {
     tampilkanFormLaporan();
 }
 
-
-                showToast('Laporan berhasil dikirim kepada pengurus.');
-    dataWargaTerverifikasi = null;
-    tampilkanFormLaporan();
-}
-
 let intervalPengumumanPublik = null;
 }
-
-
-    let intervalPengumumanPublik = null;
-
-
 async function perbaruiPengumumanPublik() {
         
     const { data, error } = await supabaseClient
