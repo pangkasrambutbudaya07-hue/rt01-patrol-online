@@ -2344,24 +2344,57 @@ pengumuman: appState.pengumuman || []
     }
 
     function tampilkanKasWarga() {
-        document.getElementById('panel-kas').innerHTML = `
-            <div class="bg-white rounded-2xl p-5 space-y-4">
-                <h2 class="font-bold text-lg">Transparansi Kas RT 01</h2>
-                <div class="rounded-xl bg-emerald-50 p-4">
-                    <p class="text-sm">Total Kas Masuk</p>
-                    <p class="text-xl font-bold">${formatRupiah(masukPublik)}</p>
+    const daftarMasuk = rincianKasPublik.filter(t => t.jenis === 'masuk');
+    const daftarKeluar = rincianKasPublik.filter(t => t.jenis === 'keluar');
+
+    function buatDaftar(daftar, jenis) {
+        if (!daftar.length) {
+            return '<p class="text-sm text-slate-400">Belum ada transaksi.</p>';
+        }
+
+        return daftar.map(t => `
+            <div class="border-b border-slate-100 py-3">
+                <div class="flex justify-between gap-2">
+                    <div>
+                        <p class="font-bold text-sm">${aman(t.keterangan)}</p>
+                        <p class="text-xs text-slate-500">
+                            ${aman(t.tanggal)} · ${aman(t.kategori)}
+                        </p>
+                    </div>
+                    <p class="font-bold text-sm ${jenis === 'masuk' ? 'text-emerald-600' : 'text-rose-600'}">
+                        ${jenis === 'masuk' ? '+' : '-'}${formatRupiah(t.nominal)}
+                    </p>
                 </div>
-                <div class="rounded-xl bg-rose-50 p-4">
-                    <p class="text-sm">Total Kas Keluar</p>
-                    <p class="text-xl font-bold">${formatRupiah(keluarPublik)}</p>
-                </div>
-                <div class="rounded-xl bg-slate-100 p-4">
-                    <p class="text-sm">Saldo Kas Akhir</p>
-                    <p class="text-2xl font-extrabold">${formatRupiah(saldoPublik)}</p>
-                </div>
-            </div>`;
+            </div>
+        `).join('');
     }
 
+    document.getElementById('panel-kas').innerHTML = `
+        <div class="bg-white rounded-2xl p-5 space-y-4">
+            <h2 class="font-bold text-lg">Transparansi Kas RT 01</h2>
+
+            <div class="rounded-xl bg-emerald-50 p-4">
+                <p class="text-sm">Total Kas Masuk</p>
+                <p class="text-xl font-bold">${formatRupiah(masukPublik)}</p>
+            </div>
+
+            <div class="rounded-xl bg-rose-50 p-4">
+                <p class="text-sm">Total Kas Keluar</p>
+                <p class="text-xl font-bold">${formatRupiah(keluarPublik)}</p>
+            </div>
+
+            <div class="rounded-xl bg-slate-100 p-4">
+                <p class="text-sm">Saldo Kas Akhir</p>
+                <p class="text-2xl font-extrabold">${formatRupiah(saldoPublik)}</p>
+            </div>
+
+            <h3 class="font-bold text-emerald-700">Rincian Uang Masuk</h3>
+            ${buatDaftar(daftarMasuk, 'masuk')}
+
+            <h3 class="font-bold text-rose-700">Rincian Uang Keluar</h3>
+            ${buatDaftar(daftarKeluar, 'keluar')}
+        </div>`;
+}
   
 function tampilkanFormLaporan() {
     document.getElementById('panel-laporan').innerHTML = `
