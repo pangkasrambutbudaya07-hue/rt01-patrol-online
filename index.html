@@ -2573,7 +2573,7 @@ const { error } = await supabaseClient
         return;
     }
 
-            alert('Laporan berhasil dikirim!\n\nSIMPAN KODE PELACAKAN INI:\n\n' + kodePelacakan + '\n\nGunakan kode ini untuk mengecek status laporan.');
+            prompt('Laporan berhasil dikirim! Salin kode pelacakan ini:', kodePelacakan);
 
     dataWargaTerverifikasi = null;
     tampilkanFormLaporan();
